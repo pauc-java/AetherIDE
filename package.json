@@ -10,7 +10,8 @@
     "build:linux": "electron-builder --linux",
     "build:mac": "electron-builder --mac"
   },
-  "author": "Aetherdev.pro",
+  "author": "Aetherdev.pro <support@aetherdev.pro>",
+  "homepage": "https://aetherdev.pro",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -65,6 +66,7 @@
     },
     "linux": {
       "icon": "assets/icon.png",
+      "maintainer": "Aetherdev.pro <support@aetherdev.pro>",
       "category": "Development",
       "target": [
         "AppImage",
