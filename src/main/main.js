@@ -42,17 +42,19 @@ function getFallbackProjectsDir() {
 }
 
 function createWindow() {
+  const isMac = process.platform === "darwin";
   const iconFile = process.platform === "win32" ? "icon.ico" : "icon.png";
   mainWindow = new BrowserWindow({
     width: 1380,
     height: 870,
-    minWidth: 1000,
-    minHeight: 640,
-    frame: false,
+    minWidth: 960,
+    minHeight: 620,
+    frame: isMac,
+    ...(isMac ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 14, y: 15 } } : {}),
     show: false,
     backgroundColor: "#060910",
     icon: path.join(ROOT_DIR, "assets", iconFile),
-    title: "AetherIDE v1.0.0 — Winter Edition | Aetherdev.pro",
+    title: "AetherIDE v1.1.0 — Winter Edition | Aetherdev.pro",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

@@ -1,0 +1,43 @@
+{
+  "name": "aetheride-installer",
+  "version": "1.1.0",
+  "description": "Custom Winter Installer for AetherIDE by Aetherdev.pro",
+  "main": "main.js",
+  "author": "Aetherdev.pro <support@aetherdev.pro>",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "electronVersion": "41.7.1",
+    "appId": "pro.aetherdev.aetheride.installer",
+    "productName": "AetherIDE Setup",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "styles.css",
+      "renderer.js",
+      "icon.ico",
+      "logo.jpg"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "AetherIDE-Setup-${version}.exe"
+    }
+  }
+}

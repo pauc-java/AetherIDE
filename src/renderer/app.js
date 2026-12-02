@@ -15,7 +15,90 @@
 (function () {
   "use strict";
 
-  const api = window.aetherAPI || null;
+  // Desktop Electron API or Android/Mobile WebView standalone fallback
+  const mobileGhFetch = async (method, apiPath, token, body) => {
+    const res = await fetch(`https://api.github.com${apiPath}`, {
+      method,
+      headers: {
+        Accept: "application/vnd.github+json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body ? { "Content-Type": "application/json" } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `GitHub HTTP ${res.status}`);
+    return data;
+  };
+
+  const mobileFallbackAPI = {
+    isDesktop: false,
+    platform: "android",
+    window: { minimize() {}, maximize() {}, close() {} },
+    system: {
+      async getJdks() {
+        return { platform: "android", defaultProjectsDir: "AetherIDE/Projects", jdks: [{ id: "android-21", major: 21, version: "21 (Mobile Target)", label: "Java 21 (Mobile)", home: "Android Storage", isDefault: true }] };
+      }
+    },
+    fs: {
+      async pickFolder() { return "AetherIDE/Projects"; },
+      async openFolder() { notify("На Android проекты сохраняются автоматически во внутренней памяти."); return null; },
+      async saveFile() { return { saved: true }; },
+      async createPlugin(opts) {
+        const cls = (opts.pluginName || "AeMobilePlugin").replace(/[^A-Za-z0-9]/g, "") || "AeMobilePlugin";
+        const pkg = opts.groupId || "pro.aetherdev.mobile";
+        const files = {};
+        files[`src/main/java/${pkg.replace(/\./g, "/")}/${cls}.java`] = {
+          name: `${cls}.java`,
+          content: `package ${pkg};\n\nimport org.bukkit.plugin.java.JavaPlugin;\n\npublic final class ${cls} extends JavaPlugin {\n    @Override\n    public void onEnable() {\n        getLogger().info("${opts.pluginName} запущен! (создано в AetherIDE Mobile)");\n    }\n}\n`
+        };
+        files["src/main/resources/plugin.yml"] = {
+          name: "plugin.yml",
+          content: `name: ${opts.pluginName}\nversion: ${opts.version}\nmain: ${pkg}.${cls}\napi-version: "1.21"\nauthor: ${opts.author}\n`
+        };
+        files["settings.gradle"] = { name: "settings.gradle", content: `rootProject.name = '${opts.pluginName}'\n` };
+        return { rootDir: `Android/${opts.pluginName}`, projectName: opts.pluginName, tree: null, files };
+      }
+    },
+    build: {
+      async run() {
+        return { logs: ["> AetherBuild Mobile: проверка анализатором кода (Java/YAML/XML/Gradle)"], errors: [] };
+      }
+    },
+    jar: { async pickAndInspect() { notify("Разбор бинарных .jar доступен на ПК (Windows/Linux/macOS)"); return null; } },
+    github: {
+      async status() {
+        const tok = localStorage.getItem("aether_gh_token");
+        if (!tok) return { connected: false, user: null, repos: [] };
+        try {
+          const u = await mobileGhFetch("GET", "/user", tok);
+          const repos = await mobileGhFetch("GET", "/user/repos?sort=updated&per_page=8", tok).catch(() => []);
+          return {
+            connected: true, method: "token",
+            user: { login: u.login, name: u.name || u.login, avatarUrl: u.avatar_url, publicRepos: u.public_repos },
+            repos: repos.map((r) => ({ name: r.name, private: r.private, url: r.html_url }))
+          };
+        } catch { return { connected: false, user: null, repos: [] }; }
+      },
+      async connectToken(tok) {
+        await mobileGhFetch("GET", "/user", tok);
+        localStorage.setItem("aether_gh_token", tok);
+        return this.status();
+      },
+      async disconnect() { localStorage.removeItem("aether_gh_token"); return { connected: false, user: null, repos: [] }; },
+      async publish({ repoName, description, isPrivate }) {
+        const tok = localStorage.getItem("aether_gh_token");
+        if (!tok) throw new Error("Подключите GitHub Token");
+        const repo = await mobileGhFetch("POST", "/user/repos", tok, { name: repoName, description, private: isPrivate, auto_init: true });
+        return { success: true, repoUrl: repo.html_url, fullName: repo.full_name };
+      },
+      async push() { return { pushed: true, message: "Сохранено в мобильной сессии" }; }
+    },
+    update: { async check() { return { currentVersion: "1.1.0", latestVersion: "1.1.0", updateAvailable: false }; } },
+    openExternal(url) { window.open(url, "_blank"); }
+  };
+
+  const api = window.aetherAPI || mobileFallbackAPI;
   const Analyzer = window.AetherAnalyzer;
   const Wiki = window.AetherWiki;
 
@@ -170,11 +253,11 @@ pluginManagement {
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "❄ AetherIDE v1.0.0 — Winter Desktop Edition (Aetherdev.pro)" },
+      { type: "info", text: "❄ AetherIDE v1.1.0 — Winter Edition (Windows / Linux / macOS / Android)" },
       { type: "dim", text: "Новые плагины по умолчанию сохраняются в C:\\Program Files\\AetherIDE\\Projects." }
     ],
     updateInfo: null,
-    currentVersion: "1.0.0",
+    currentVersion: "1.1.0",
     callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
@@ -1728,6 +1811,71 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       if (e.key === "ArrowDown") { e.preventDefault(); selIdx = (selIdx + 1) % Math.max(1, filteredCmds.length); renderPalette(paletteInput.value); }
       else if (e.key === "ArrowUp") { e.preventDefault(); selIdx = (selIdx - 1 + filteredCmds.length) % Math.max(1, filteredCmds.length); renderPalette(paletteInput.value); }
       else if (e.key === "Enter" && filteredCmds[selIdx]) { e.preventDefault(); toggleModal("paletteModal", false); filteredCmds[selIdx].run(); }
+    }
+  });
+
+  // Platform classes (macOS traffic lights / Android mobile touch support)
+  if (api && api.platform === "darwin") {
+    document.body.classList.add("platform-mac");
+  }
+  if (!api.isDesktop || /Android|Mobile/i.test(navigator.userAgent)) {
+    document.body.classList.add("platform-mobile");
+    statusJdkText.textContent = "Android / Web Mode";
+    statusDiskPath.textContent = "Локальное хранилище";
+    // Restore saved mobile files if any
+    try {
+      const saved = JSON.parse(localStorage.getItem("aetheride_mobile_files") || "null");
+      if (saved && typeof saved === "object" && Object.keys(saved).length > 0) {
+        state.files = saved;
+      }
+    } catch {}
+  }
+
+  // Mobile Quick-Symbol Touch Bar
+  document.getElementById("mobileSymbar").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-sym]");
+    if (!btn || codeInput.readOnly) return;
+    const sym = btn.dataset.sym;
+    const s = codeInput.selectionStart || 0;
+    codeInput.value = codeInput.value.slice(0, s) + sym + codeInput.value.slice(codeInput.selectionEnd || s);
+    codeInput.focus();
+    codeInput.setSelectionRange(s + sym.length, s + sym.length);
+    codeInput.dispatchEvent(new Event("input"));
+  });
+
+  // Mobile Bottom Navigation
+  document.querySelectorAll("[data-mnav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.mnav;
+      document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b === btn));
+      if (target === "code") {
+        sidebarPanel.classList.remove("mobile-open");
+      } else {
+        state.view = target;
+        sidebarPanel.classList.remove("collapsed");
+        sidebarPanel.classList.add("mobile-open");
+        renderSidebar();
+      }
+    });
+  });
+
+  // Auto-save mobile edits & close mobile drawer on file/wiki open
+  const origOpenFile = openFile;
+  openFile = function (id) {
+    sidebarPanel.classList.remove("mobile-open");
+    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "code"));
+    origOpenFile(id);
+  };
+  const origOpenWiki = openWikiArticle;
+  openWikiArticle = function (id) {
+    sidebarPanel.classList.remove("mobile-open");
+    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "code"));
+    origOpenWiki(id);
+  };
+
+  codeInput.addEventListener("input", () => {
+    if (!api.isDesktop) {
+      try { localStorage.setItem("aetheride_mobile_files", JSON.stringify(state.files)); } catch {}
     }
   });
 

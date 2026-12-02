@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Установка AetherIDE — Aetherdev.pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora"></div>
+  <canvas id="snow"></canvas>
+
+  <div class="shell">
+    <!-- Draggable Top Bar -->
+    <header class="bar">
+      <div class="bar-brand">
+        <img src="logo.jpg" alt="Aetherdev" class="bar-logo" />
+        <span>Aether<strong>IDE</strong> <small>Setup v1.1.0</small></span>
+      </div>
+      <div class="bar-controls no-drag">
+        <button id="minBtn" title="Свернуть">—</button>
+        <button id="closeBtn" class="close" title="Закрыть">×</button>
+      </div>
+    </header>
+
+    <!-- STEP 1: WELCOME -->
+    <section class="step active" id="stepWelcome">
+      <div class="hero">
+        <div class="hero-left">
+          <span class="pill">❄ Winter Edition • Aetherdev.pro</span>
+          <h1>Добро пожаловать в <span>AetherIDE</span></h1>
+          <p>
+            Современная среда разработки для создания, сборки, анализа и публикации Minecraft &amp; Java плагинов — без консольных окон и лишнего шума.
+          </p>
+          <div class="features">
+            <div class="feat">✦ Иллюстрированная Minecraft &amp; Java Wiki</div>
+            <div class="feat">⚡ Живой анализатор + автоисправления Quick-Fix</div>
+            <div class="feat">▦ Визуальный дизайнер GUI-меню Minecraft</div>
+            <div class="feat">🚀 Публикация плагина на GitHub в 1 клик</div>
+          </div>
+        </div>
+        <div class="hero-right">
+          <div class="logo-card">
+            <img src="logo.jpg" alt="Aetherdev Studio" />
+            <div class="logo-caption">Aetherdev Studio</div>
+          </div>
+        </div>
+      </div>
+      <footer class="actions">
+        <span class="foot-note">Windows x64 • Бесплатная лицензия MIT</span>
+        <button class="btn-primary" id="toConfigBtn">Настроить установку →</button>
+      </footer>
+    </section>
+
+    <!-- STEP 2: CONFIG -->
+    <section class="step" id="stepConfig">
+      <div class="content-pad">
+        <h2>Параметры установки</h2>
+        <p class="sub">Выберите папку для AetherIDE и необходимые ярлыки</p>
+
+        <div class="card">
+          <label class="label">Папка установки</label>
+          <div class="path-row">
+            <input type="text" id="installDirInput" value="C:\Program Files\AetherIDE" />
+            <button class="btn-soft" id="browseBtn">Обзор...</button>
+          </div>
+          <div class="space-info">
+            <span>Требуется: ~105 МБ</span>
+            <span>Свободно на диске: <strong id="freeSpaceText">—</strong> ГБ</span>
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check-tile"><input type="checkbox" id="chkDesktop" checked /> Создать ярлык на рабочем столе</label>
+          <label class="check-tile"><input type="checkbox" id="chkStartMenu" checked /> Добавить AetherIDE в меню «Пуск»</label>
+          <label class="check-tile"><input type="checkbox" id="chkProjects" checked /> Создать папку проектов внутри AetherIDE</label>
+        </div>
+      </div>
+      <footer class="actions">
+        <button class="btn-soft" id="backWelcomeBtn">← Назад</button>
+        <button class="btn-primary" id="startInstallBtn">Установить AetherIDE</button>
+      </footer>
+    </section>
+
+    <!-- STEP 3: PROGRESS -->
+    <section class="step" id="stepProgress">
+      <div class="center-stage">
+        <img src="logo.jpg" alt="AetherIDE" class="pulse-logo" />
+        <h2 id="progTitle">Установка AetherIDE v1.1.0...</h2>
+        <p class="sub" id="progDetail">Подготовка файлов...</p>
+
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progFill"></div>
+          </div>
+          <div class="progress-pct" id="progPct">0%</div>
+        </div>
+
+        <p class="err-box hidden" id="progError"></p>
+      </div>
+      <footer class="actions">
+        <span class="foot-note">Aetherdev.pro • Пожалуйста, не закрывайте окно</span>
+        <button class="btn-soft hidden" id="retryBtn">Повторить</button>
+      </footer>
+    </section>
+
+    <!-- STEP 4: DONE -->
+    <section class="step" id="stepDone">
+      <div class="center-stage">
+        <div class="done-badge">✓</div>
+        <h2>AetherIDE успешно установлена!</h2>
+        <p class="sub" id="donePathText">Установлено в C:\Program Files\AetherIDE</p>
+        <p class="note-banner hidden" id="fallbackBanner"></p>
+      </div>
+      <footer class="actions">
+        <button class="btn-soft" id="finishCloseBtn">Закрыть</button>
+        <button class="btn-primary" id="launchNowBtn">✦ Запустить AetherIDE</button>
+      </footer>
+    </section>
+  </div>
+
+  <script src="renderer.js" defer></script>
+</body>
+</html>

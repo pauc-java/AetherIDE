@@ -1,12 +1,13 @@
 {
   "name": "aetheride",
-  "version": "1.0.0",
-  "description": "AetherIDE — Winter Edition Desktop IDE for Minecraft & Java plugin development by Aetherdev.pro",
+  "version": "1.1.0",
+  "description": "AetherIDE — Winter Edition Cross-Platform IDE (Windows, Linux, macOS, Android) by Aetherdev.pro",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "build:win": "electron-builder --win",
+    "build:installer": "electron-builder --win --config installer/package.json --projectDir installer",
     "build:linux": "electron-builder --linux",
     "build:mac": "electron-builder --mac"
   },
@@ -39,27 +40,12 @@
       "icon": "assets/icon.ico",
       "target": [
         {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
           "target": "portable",
           "arch": [
             "x64"
           ]
         }
       ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": true,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "AetherIDE",
-      "artifactName": "AetherIDE-Setup-${version}.exe"
     },
     "portable": {
       "artifactName": "AetherIDE-${version}-Portable.exe"

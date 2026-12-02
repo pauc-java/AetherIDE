@@ -18,12 +18,12 @@
     <!-- ==================== DRAGGABLE DESKTOP TOP BAR ==================== -->
     <header class="topbar">
       <div class="topbar-left no-drag">
-        <div class="brand" title="AetherIDE v1.0.0 • Aetherdev.pro">
+        <div class="brand" title="AetherIDE v1.1.0 • Aetherdev.pro">
           <div class="brand-logo-wrap">
             <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev Studio" class="brand-logo-img" />
           </div>
           <span class="brand-title">Aether<span class="brand-dev">IDE</span></span>
-          <span class="ver-pill">1.0</span>
+          <span class="ver-pill">1.1</span>
         </div>
 
         <span class="topbar-divider"></span>
@@ -278,6 +278,28 @@
       </main>
     </div>
 
+    <!-- ==================== MOBILE QUICK-SYMBOLS & BOTTOM NAV (ANDROID / TABLET) ==================== -->
+    <div class="mobile-symbar" id="mobileSymbar" aria-label="Быстрые символы">
+      <button data-sym="{">{</button>
+      <button data-sym="}">}</button>
+      <button data-sym="(">(</button>
+      <button data-sym=")">)</button>
+      <button data-sym=";">;</button>
+      <button data-sym='"'>"</button>
+      <button data-sym=".">.</button>
+      <button data-sym="<">&lt;</button>
+      <button data-sym=">">&gt;</button>
+      <button data-sym="    ">Tab</button>
+    </div>
+
+    <nav class="mobile-nav" id="mobileNav" aria-label="Мобильная навигация">
+      <button class="mnav-btn active" data-mnav="code">Код</button>
+      <button class="mnav-btn" data-mnav="explorer">Файлы</button>
+      <button class="mnav-btn" data-mnav="wiki">Wiki</button>
+      <button class="mnav-btn" data-mnav="github">GitHub</button>
+      <button class="mnav-btn" data-mnav="helpers">GUI</button>
+    </nav>
+
     <!-- ==================== STATUS BAR ==================== -->
     <footer class="statusbar">
       <div class="status-left">
@@ -311,7 +333,7 @@
         <span class="status-meta" id="statusPos">Строка 1, столбец 1</span>
         <span class="status-sep">|</span>
         <button class="status-chip" id="statusVersionBtn" title="Версия AetherIDE и автообновление">
-          <span id="statusVersionText">v1.0.0</span>
+          <span id="statusVersionText">v1.1.0</span>
         </button>
       </div>
     </footer>

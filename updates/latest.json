@@ -1,14 +1,13 @@
 {
-  "version": "1.0.0",
-  "tag": "v1.0.0",
+  "version": "1.1.0",
+  "tag": "v1.1.0",
   "releaseDate": "2026-12-03",
   "channel": "winter",
-  "downloadUrl": "https://github.com/pauc-java/AetherIDE/releases/tag/v1.0.0",
+  "downloadUrl": "https://github.com/pauc-java/AetherIDE/releases/tag/v1.1.0",
   "notes": [
-    "Первый полноценный релиз AetherIDE v1.0.0 (Windows .exe установщик и Portable, Linux AppImage/.deb, macOS .dmg)",
-    "Интерактивная Wiki с иллюстрациями Minecraft, примерами и 1-клик вставкой кода",
-    "Визуальный дизайнер GUI-инвентарей Minecraft (27/54 слотов) + генератор Java-кода",
-    "Подключение GitHub аккаунта и публикация репозитория плагина в 1 клик",
-    "Живой анализатор кода с автоисправлениями Quick-Fix и автоопределением JDK 17/21/25"
+    "Новый кастомный зимний установщик AetherIDE-Setup-1.1.0.exe (тёмный интерфейс Aetherdev без окон Windows 98 и без консоли)",
+    "Добавлена нативная версия для Android (AetherIDE-1.1.0-Android.apk) с мобильной панелью символов и нижней навигацией",
+    "Нативная адаптация заголовка и кнопок окна под macOS (hiddenInset) и Linux",
+    "Обновлённая иллюстрированная Minecraft & Java Wiki + Дизайнер GUI-меню + GitHub публикация"
   ]
 }
