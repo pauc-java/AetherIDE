@@ -1,0 +1,42 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to attach APK to'
+        required: true
+        default: 'v1.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Bundle AetherIDE Assets
+        run: |
+          mkdir -p android-app/app/src/main/assets/src/renderer
+          mkdir -p android-app/app/src/main/assets/assets
+          cp -r src/renderer/* android-app/app/src/main/assets/src/renderer/
+          cp -r assets/* android-app/app/src/main/assets/assets/
+      - name: Build APK
+        working-directory: android-app
+        run: |
+          gradle assembleRelease --no-daemon
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/AetherIDE-1.1.0-Android.apk
+      - name: Upload APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag }}
+          files: dist/AetherIDE-1.1.0-Android.apk
