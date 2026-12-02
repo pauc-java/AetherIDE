@@ -1,27 +1,30 @@
 {
   "name": "aetheride",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "AetherIDE — Winter Edition Desktop IDE for Minecraft & Java plugin development by Aetherdev.pro",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "build:exe": "electron-builder --win"
+    "build:win": "electron-builder --win",
+    "build:linux": "electron-builder --linux",
+    "build:mac": "electron-builder --mac"
   },
   "author": "Aetherdev.pro",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aetherdev-pro/AetherIDE.git"
+    "url": "https://github.com/pauc-java/AetherIDE.git"
   },
   "aetherUpdate": {
     "channel": "winter",
-    "repo": "Aetherdev-pro/AetherIDE",
-    "manifestUrl": "https://raw.githubusercontent.com/Aetherdev-pro/AetherIDE/main/updates/latest.json"
+    "repo": "pauc-java/AetherIDE",
+    "manifestUrl": "https://raw.githubusercontent.com/pauc-java/AetherIDE/main/updates/latest.json"
   },
   "build": {
     "appId": "pro.aetherdev.aetheride",
     "productName": "AetherIDE",
+    "copyright": "Copyright © 2026 Aetherdev.pro",
     "directories": {
       "output": "dist"
     },
@@ -32,13 +35,55 @@
       "package.json"
     ],
     "win": {
+      "icon": "assets/icon.ico",
       "target": [
-        "portable",
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AetherIDE",
+      "artifactName": "AetherIDE-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "AetherIDE-${version}-Portable.exe"
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "category": "Development",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "AetherIDE-${version}-Linux.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "AetherIDE-${version}-macOS.${ext}"
     }
   },
   "devDependencies": {
-    "electron": "^41.7.1"
+    "electron": "^41.1.0",
+    "electron-builder": "^26.8.1"
   }
 }

@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("aetherAPI", {
   isDesktop: true,
+  platform: process.platform,
   window: {
     minimize: () => ipcRenderer.send("win:minimize"),
     maximize: () => ipcRenderer.send("win:maximize"),
@@ -24,6 +25,13 @@ contextBridge.exposeInMainWorld("aetherAPI", {
   },
   jar: {
     pickAndInspect: () => ipcRenderer.invoke("jar:pickAndInspect")
+  },
+  github: {
+    status: () => ipcRenderer.invoke("github:status"),
+    connectToken: (token) => ipcRenderer.invoke("github:connectToken", token),
+    disconnect: () => ipcRenderer.invoke("github:disconnect"),
+    publish: (options) => ipcRenderer.invoke("github:publish", options),
+    push: (payload) => ipcRenderer.invoke("github:push", payload)
   },
   update: {
     check: () => ipcRenderer.invoke("update:check")

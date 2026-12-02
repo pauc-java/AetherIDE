@@ -1,28 +1,23 @@
-# AetherIDE — Winter Desktop Edition (Aetherdev.pro)
+# AetherIDE v1.0.0 — Winter Desktop Edition (Aetherdev.pro)
 
-Нативная десктопная IDE на базе **Electron** в фирменных зимних цветах студии **Aetherdev.pro** (без браузера и без ИИ-панелей), созданная специально для разработки, сборки и разбора плагинов.
+Нативная кроссплатформенная IDE (**Windows / Linux / macOS**) от студии **Aetherdev.pro** для создания, сборки, анализа и публикации Minecraft & Java плагинов — без консольного окна и без лишних ИИ-панелей.
 
-## Архитектура `src/`
+## Возможности v1.0.0
 
-- `src/main/main.js` и `src/main/preload.js` — нативное окно Windows (Electron), системные диалоги выбора папок и `.jar`, IPC-мост.
-- `src/core/jdkDetector.js` — реальное автоопределение установленных JDK на ПК (17, 21, 25 и т.д.).
-- `src/core/projectFs.js` — чтение/сохранение реальных файлов на диске и **Мастер создания плагинов** (Paper / Spigot / Velocity + Maven/Gradle + стартовые модули).
-- `src/core/buildRunner.js` — сборка и проверка синтаксиса через реальный `javac` с парсингом ошибок по строкам.
-- `src/core/jarInspector.js` — реальный разбор `.jar` архивов (классы, `plugin.yml`, `MANIFEST.MF`, версия байткода JVM).
-- `src/core/updater.js` — система автообновления (GitHub Releases / `updates/latest.json`).
-- `src/renderer/analyzer.js` — живой мультиязычный анализатор кода (Java, Kotlin, YAML, XML, Gradle, JSON, JS) с **автоисправлениями Quick-Fix (`⚡ Исправить`)**.
-- `src/renderer/wikiData.js` — встроенная **Wiki на русском** по Java Core, Paper/Spigot/Velocity API + контекстная **помощь по вызовам функций** (`Ctrl + Space` или `.`).
+- **Зимний интерфейс в цветах логотипа Aetherdev Studio**: обсидиан, морозное серебро, холодный сапфирово-синий, закруглённые полупрозрачные панели, северное сияние, иней и плавный снегопад.
+- **Мастер создания плагинов (`+ Плагин`)**: создаёт полноценный проект (`Paper`, `Spigot`, `Velocity` • `Gradle` / `Maven`) со стартовыми модулями (команды, события, конфиг, GUI) по умолчанию в `C:\Program Files\AetherIDE\Projects`.
+- **Иллюстрированная Minecraft & Java Wiki**: встроенный справочник на русском с иллюстрациями, советами, таблицей вызовов и вставкой кода в 1 клик.
+- **Визуальный дизайнер GUI-меню Minecraft**: интерактивная сетка сундука (27 / 54 слота) с автогенерацией готового Java-класса `AetherMenuGUI.java`.
+- **Студия MiniMessage & HEX**: выбор двух цветов градиента, жирный шрифт, живое превью и вставка в Java.
+- **Интеграция с GitHub**: автоматическое подключение через GitHub CLI (`gh`) или Personal Access Token, список репозиториев и публикация плагина на GitHub в 1 клик.
+- **Живой анализатор кода + Quick-Fix (`⚡ Исправить`)**: подсчёт ошибок (красным) и предупреждений (жёлтым) для Java, Kotlin, YAML, XML, Gradle, JSON, JS + автоисправление опечаток, `;`, скобок, `System.out`, `ChatColor`, YAML-табов, `plugin.yml` и `pom.xml`.
+- **Помощь по вызовам функций (`Ctrl + Space` / `.`)**: контекстные сигнатуры методов Java и Bukkit/Paper/Adventure API.
+- **Автоопределение JDK на ПК + реальный `javac` + кроссплатформенный разбор `.jar`** (с проверкой версии байткода и сканером безопасности).
+- **Автообновление**: проверка новых версий через GitHub Releases API (`pauc-java/AetherIDE`).
 
-## Запуск десктопного приложения
+## Сборка и релизы
 
-Двойной клик по **`start-aetheride.bat`** или в терминале:
-
-```bash
-npm start
-```
-
-## Публикация в GitHub через GitHub CLI (`gh`)
-
-1. Установите [Git for Windows](https://git-scm.com/download/win), если ещё не установлен.
-2. Авторизуйтесь в GitHub CLI: `gh auth login`.
-3. Запустите **`publish-github.bat`**.
+- **Windows**: `npm run build:win` → `AetherIDE-Setup-1.0.0.exe` (установщик без консоли) и `AetherIDE-1.0.0-Portable.exe` (портативная версия без консоли).
+- **Linux**: `npm run build:linux` → `.AppImage` и `.deb`.
+- **macOS**: `npm run build:mac` → `.dmg` и `.zip`.
+- Автоматическая кроссплатформенная сборка настроена в `.github/workflows/release.yml`.

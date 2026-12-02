@@ -1,29 +1,58 @@
 /**
- * AetherIDE Main Process — Native Electron Desktop Window (Frameless Rounded Winter UI)
+ * AetherIDE Main Process — Native Console-Free Cross-Platform Desktop Window
+ * Windows / Linux / macOS • Studio: Aetherdev.pro
  */
 const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
 const path = require("path");
 const os = require("os");
+const fs = require("fs");
 
 const { detectInstalledJdks } = require("../core/jdkDetector");
 const { scanProjectTree, writeFileOnDisk, createPluginProject } = require("../core/projectFs");
 const { runBuildCheck } = require("../core/buildRunner");
 const { inspectJarFile } = require("../core/jarInspector");
 const { checkUpdates } = require("../core/updater");
+const {
+  getGitHubStatus,
+  connectWithToken,
+  disconnectGitHub,
+  publishPluginRepo,
+  commitAndPush
+} = require("../core/githubService");
 
 const ROOT_DIR = path.resolve(__dirname, "..", "..");
 let mainWindow = null;
 
+if (process.platform === "win32") {
+  app.setAppUserModelId("pro.aetherdev.aetheride");
+}
+
+function getDefaultProjectsDir() {
+  if (process.platform === "win32") {
+    return "C:\\Program Files\\AetherIDE\\Projects";
+  }
+  if (process.platform === "darwin") {
+    return path.join(os.homedir(), "Applications", "AetherIDE", "Projects");
+  }
+  return path.join(os.homedir(), "AetherIDE", "Projects");
+}
+
+function getFallbackProjectsDir() {
+  return path.join(os.homedir(), "AetherIDE", "Projects");
+}
+
 function createWindow() {
+  const iconFile = process.platform === "win32" ? "icon.ico" : "icon.png";
   mainWindow = new BrowserWindow({
-    width: 1360,
-    height: 860,
-    minWidth: 980,
-    minHeight: 620,
+    width: 1380,
+    height: 870,
+    minWidth: 1000,
+    minHeight: 640,
     frame: false,
+    show: false,
     backgroundColor: "#060910",
-    icon: path.join(ROOT_DIR, "assets", "aetherdev-logo.jpg"),
-    title: "AetherIDE — Winter Edition | Aetherdev.pro",
+    icon: path.join(ROOT_DIR, "assets", iconFile),
+    title: "AetherIDE v1.0.0 — Winter Edition | Aetherdev.pro",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -34,6 +63,10 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(ROOT_DIR, "src", "renderer", "index.html"));
 
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+  });
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -41,7 +74,6 @@ function createWindow() {
 
 app.whenReady().then(() => {
   createWindow();
-
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -65,7 +97,8 @@ ipcMain.handle("system:jdks", () => {
   return {
     platform: process.platform,
     arch: process.arch,
-    defaultProjectsDir: path.join(os.homedir(), "AetherIDE-Projects"),
+    defaultProjectsDir: getDefaultProjectsDir(),
+    fallbackProjectsDir: getFallbackProjectsDir(),
     jdks: detectInstalledJdks()
   };
 });
@@ -96,7 +129,28 @@ ipcMain.handle("fs:saveFile", async (_, { rootDir, relPath, content }) => {
 });
 
 ipcMain.handle("fs:createPlugin", async (_, options) => {
-  return createPluginProject(options);
+  const requestedParent = options.parentDir || getDefaultProjectsDir();
+  try {
+    fs.mkdirSync(requestedParent, { recursive: true });
+    // Probe write permission cleanly
+    const probe = path.join(requestedParent, `.aether-probe-${Date.now()}`);
+    fs.writeFileSync(probe, "ok");
+    fs.unlinkSync(probe);
+    const project = createPluginProject({ ...options, parentDir: requestedParent });
+    return { ...project, usedFallback: false };
+  } catch (err) {
+    if (err && (err.code === "EACCES" || err.code === "EPERM")) {
+      const fb = getFallbackProjectsDir();
+      fs.mkdirSync(fb, { recursive: true });
+      const project = createPluginProject({ ...options, parentDir: fb });
+      return {
+        ...project,
+        usedFallback: true,
+        fallbackNotice: `Windows ограничил запись в "${requestedParent}" без прав администратора — проект создан в "${fb}".`
+      };
+    }
+    throw err;
+  }
 });
 
 // -------------------- BUILD & JAVAC --------------------
@@ -115,7 +169,28 @@ ipcMain.handle("jar:pickAndInspect", async () => {
   return inspectJarFile(res.filePaths[0]);
 });
 
-// -------------------- AUTO-UPDATER --------------------
+// -------------------- GITHUB INTEGRATION --------------------
+ipcMain.handle("github:status", async () => {
+  return getGitHubStatus(app.getPath("userData"));
+});
+
+ipcMain.handle("github:connectToken", async (_, token) => {
+  return connectWithToken(app.getPath("userData"), token);
+});
+
+ipcMain.handle("github:disconnect", async () => {
+  return disconnectGitHub(app.getPath("userData"));
+});
+
+ipcMain.handle("github:publish", async (_, options) => {
+  return publishPluginRepo(app.getPath("userData"), options);
+});
+
+ipcMain.handle("github:push", async (_, payload) => {
+  return commitAndPush(app.getPath("userData"), payload);
+});
+
+// -------------------- AUTO-UPDATER & SHELL --------------------
 ipcMain.handle("update:check", async () => {
   return checkUpdates(ROOT_DIR);
 });

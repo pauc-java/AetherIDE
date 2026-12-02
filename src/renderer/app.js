@@ -1,6 +1,15 @@
 /* ============================================================
-   AetherIDE — Winter Desktop Edition Renderer (Aetherdev.pro)
-   Connected to Electron IPC (window.aetherAPI)
+   AetherIDE v1.0.0 — Winter Desktop Edition Renderer (Aetherdev.pro)
+   Full Feature Set:
+    - Real Desktop FS + Plugin Creator (C:\Program Files\AetherIDE\Projects)
+    - GitHub Account Connection & 1-Click Plugin Repo Publisher
+    - Illustrated Minecraft & Java Wiki Reader
+    - Visual Minecraft Inventory GUI Designer (27/54 slots)
+    - MiniMessage Gradient Studio
+    - Live Code Analyzer + 1-Click Quick-Fixes
+    - Context Function Call Helper (Ctrl+Space / ".")
+    - Real JDK Auto-Detection + javac Build + JAR Security Inspector
+    - Live GitHub Releases Auto-Updater
    ============================================================ */
 
 (function () {
@@ -10,7 +19,6 @@
   const Analyzer = window.AetherAnalyzer;
   const Wiki = window.AetherWiki;
 
-  // -------------------- STARTER PROJECT (UNTIL DISK FOLDER OPENED/CREATED) --------------------
   const INITIAL_FILES = {
     "src/main/java/aether/dev/pro/AeFunSettings.java": {
       id: "src/main/java/aether/dev/pro/AeFunSettings.java",
@@ -28,7 +36,7 @@ public final class AeFunSettings extends JavaPlugin {
     @Override
     public void onEnable() {
         this.getLogger().info("AeFunSettings успешно запущен!");
-        // TODO: добавить загрузку модулей из config.yml
+        // TODO: подключить модули из config.yml
 
         getServer().getPluginManager().registerEvents(
             new SettingsListener(this), this
@@ -117,10 +125,22 @@ pluginManagement {
     }
   };
 
+  const MATERIAL_EMOJI = {
+    DIAMOND: "💎",
+    NETHER_STAR: "✦",
+    DIAMOND_SWORD: "⚔",
+    EMERALD: "◆",
+    GOLD_INGOT: "▰",
+    CHEST: "▣",
+    BOOK: "📖",
+    GRAY_STAINED_GLASS_PANE: "░",
+    BARRIER: "✖"
+  };
+
   // -------------------- STATE --------------------
   const state = {
     rootDir: null,
-    defaultProjectsDir: "",
+    defaultProjectsDir: "C:\\Program Files\\AetherIDE\\Projects",
     projectName: "AeFunSettings",
     files: { ...INITIAL_FILES },
     tree: null,
@@ -142,27 +162,20 @@ pluginManagement {
     jarReport: null,
     wikiQuery: "",
     wikiCategory: "Все",
-    projectConfig: {
-      name: "AeFunSettings",
-      groupId: "aether.dev.pro",
-      version: "1.0.0",
-      javaMajor: 21,
-      api: "paper"
-    },
+    activeWikiArticle: null,
+    github: { connected: false, user: null, repos: [], loading: true },
+    mm: { text: "❄ AetherIDE • Aetherdev.pro", c1: "#e2e8f0", c2: "#5b8def", bold: true },
+    guiDesigner: { size: 27, slots: { 13: { mat: "NETHER_STAR", name: "Меню Aetherdev" }, 22: { mat: "BARRIER", name: "Закрыть" } } },
+    projectConfig: { name: "AeFunSettings", groupId: "aether.dev.pro", version: "1.0.0", javaMajor: 21, api: "paper" },
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "❄ AetherIDE v0.3.0 Winter Desktop Edition — Aetherdev.pro" },
-      { type: "dim", text: "Подсказка: нажмите Ctrl+Space (или введите '.') для помощи по вызовам функций." }
+      { type: "info", text: "❄ AetherIDE v1.0.0 — Winter Desktop Edition (Aetherdev.pro)" },
+      { type: "dim", text: "Новые плагины по умолчанию сохраняются в C:\\Program Files\\AetherIDE\\Projects." }
     ],
     updateInfo: null,
-    currentVersion: "0.3.0",
-    callPopup: {
-      open: false,
-      items: [],
-      selected: 0,
-      title: "Помощь по вызовам"
-    }
+    currentVersion: "1.0.0",
+    callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
   // -------------------- DOM REFS --------------------
@@ -174,6 +187,8 @@ pluginManagement {
   const fixAllFileBtn = document.getElementById("fixAllFileBtn");
   const quickfixBar = document.getElementById("quickfixBar");
   const editorSubbar = document.getElementById("editorSubbar");
+  const wikiReader = document.getElementById("wikiReader");
+  const editorBody = document.getElementById("editorBody");
   const editorGutter = document.getElementById("editorGutter");
   const lineMarkers = document.getElementById("lineMarkers");
   const codeHighlight = document.getElementById("codeHighlight");
@@ -191,6 +206,7 @@ pluginManagement {
   const statusLang = document.getElementById("statusLang");
   const statusPos = document.getElementById("statusPos");
   const statusJdkText = document.getElementById("statusJdkText");
+  const statusGhText = document.getElementById("statusGhText");
   const statusVersionText = document.getElementById("statusVersionText");
   const topErrCount = document.getElementById("topErrCount");
   const topWarnCount = document.getElementById("topWarnCount");
@@ -207,14 +223,11 @@ pluginManagement {
       el.style.opacity = "0";
       el.style.transition = "opacity 0.2s";
       setTimeout(() => el.remove(), 220);
-    }, 2800);
+    }, 3000);
   }
 
   function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
   function fileIconMeta(filename) {
@@ -257,7 +270,6 @@ pluginManagement {
   function highlightLine(line, lang) {
     const esc = escapeHtml(line);
     if (!esc.trim()) return esc;
-
     if (lang === "yaml") {
       if (/^\s*#/.test(esc)) return `<span class="t-com">${esc}</span>`;
       return esc
@@ -267,7 +279,7 @@ pluginManagement {
     }
     if (lang === "xml") {
       return esc
-        .replace(/(&lt;!--.*?--&gt;)/g, `<span class="t-com">${"$1"}</span>`)
+        .replace(/(&lt;!--.*?--&gt;)/g, `<span class="t-com">$1</span>`)
         .replace(/(&lt;\/?)([\w:.-]+)/g, `$1<span class="t-kw">$2</span>`)
         .replace(/("[^"]*?")/g, `<span class="t-str">$1</span>`);
     }
@@ -304,11 +316,168 @@ pluginManagement {
       .replace(/\b([a-z_][A-Za-z0-9_]*)(?=\s*\()/g, `<span class="t-fn">$1</span>`)
       .replace(/\b(\d+(?:\.\d+)?[LlFfDd]?)\b/g, `<span class="t-num">$1</span>`);
 
-    codePart = codePart.replace(/@@STR(\d+)@@/g, (_, i) => strings[Number(i)]);
-    return codePart + commentPart;
+    return codePart.replace(/@@STR(\d+)@@/g, (_, i) => strings[Number(i)]) + commentPart;
   }
 
-  // -------------------- LIVE ANALYZER & QUICK-FIXES --------------------
+  // -------------------- ILLUSTRATED WIKI READER --------------------
+  function openWikiArticle(articleId) {
+    const art = Wiki.WIKI_ARTICLES.find((a) => a.id === articleId);
+    if (!art) return;
+    state.activeWikiArticle = art;
+    editorBody.classList.add("hidden");
+    quickfixBar.classList.add("hidden");
+    editorSubbar.classList.add("hidden");
+    wikiReader.classList.remove("hidden");
+
+    wikiReader.innerHTML = `
+      <div class="wiki-reader-inner">
+        <div class="wiki-reader-top">
+          <button class="action-pill" id="closeWikiReaderBtn">← Назад в редактор кода</button>
+          <div style="display:flex;gap:8px;">
+            <button class="action-pill" data-wiki-copy="${escapeHtml(art.id)}">Копировать код</button>
+            <button class="action-pill action-pill-frost" data-wiki-insert="${escapeHtml(art.id)}">✦ Вставить в редактор</button>
+          </div>
+        </div>
+
+        <div class="wiki-hero-banner">
+          <img src="${escapeHtml(art.image)}" alt="${escapeHtml(art.title)}" />
+          <div class="wiki-hero-grad">
+            <div style="display:flex;gap:7px;">
+              <span class="frost-badge">${escapeHtml(art.category)}</span>
+              <span class="frost-badge ok-badge">${escapeHtml(art.level)}</span>
+            </div>
+            <h2>${escapeHtml(art.title)}</h2>
+            <p>${escapeHtml(art.summary)}</p>
+          </div>
+        </div>
+
+        <div class="wiki-tip-box">
+          <strong>❄ Совет Aetherdev:</strong> ${escapeHtml(art.tip)}
+        </div>
+
+        <h4 style="margin-bottom:8px;font-size:13px;color:var(--frost-silver);">Основные функции и вызовы:</h4>
+        <div class="wiki-calls-grid">
+          ${art.calls
+            .map(
+              (c) => `
+              <div class="wiki-call-row">
+                <code>${escapeHtml(c.sig)}</code>
+                <span>${escapeHtml(c.desc)}</span>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+
+        <h4 style="margin-bottom:8px;font-size:13px;color:var(--frost-silver);">Готовый пример кода:</h4>
+        <pre class="wiki-code-big">${highlightCode(art.code, "java")}</pre>
+      </div>
+    `;
+    document.getElementById("closeWikiReaderBtn").addEventListener("click", closeWikiReader);
+  }
+
+  function closeWikiReader() {
+    state.activeWikiArticle = null;
+    wikiReader.classList.add("hidden");
+    editorBody.classList.remove("hidden");
+    updateQuickFixBar();
+  }
+
+  // -------------------- MINECRAFT GUI DESIGNER --------------------
+  function renderGuiGrid() {
+    const grid = document.getElementById("mcChestGrid");
+    const size = state.guiDesigner.size;
+    let html = "";
+    for (let i = 0; i < size; i++) {
+      const slot = state.guiDesigner.slots[i];
+      if (slot) {
+        html += `<button class="mc-slot filled" data-mc-slot="${i}" title="Слот ${i}: ${escapeHtml(slot.name)} (${slot.mat})"><span>${MATERIAL_EMOJI[slot.mat] || "◈"}</span><span class="mc-slot-num">${i}</span></button>`;
+      } else {
+        html += `<button class="mc-slot" data-mc-slot="${i}" title="Пустой слот ${i}"><span class="mc-slot-num">${i}</span></button>`;
+      }
+    }
+    grid.innerHTML = html;
+  }
+
+  function generateGuiJavaCode() {
+    const title = document.getElementById("guiTitleInput").value.trim() || "Меню Aetherdev";
+    const size = state.guiDesigner.size;
+    const pkg = state.projectConfig.groupId || "pro.aetherdev";
+    const entries = Object.entries(state.guiDesigner.slots);
+
+    const itemsCode = entries
+      .map(
+        ([slot, info]) =>
+          `        inv.setItem(${slot}, createItem(Material.${info.mat}, "${info.name.replace(/"/g, '\\"')}"));`
+      )
+      .join("\n");
+
+    const code = `package ${pkg}.gui;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+public final class AetherMenuGUI implements Listener {
+
+    private static final String TITLE = "${title.replace(/"/g, '\\"')}";
+
+    public static void open(Player player) {
+        Inventory inv = Bukkit.createInventory(null, ${size}, TITLE);
+${itemsCode || "        // Добавьте предметы в слоты"}
+        player.openInventory(inv);
+    }
+
+    private static ItemStack createItem(Material material, String name) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(name);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    @EventHandler
+    public void onMenuClick(InventoryClickEvent event) {
+        if (!event.getView().getTitle().equals(TITLE)) return;
+        event.setCancelled(true);
+        if (event.getCurrentItem() == null) return;
+        if (event.getCurrentItem().getType() == Material.BARRIER) {
+            event.getWhoClicked().closeInventory();
+        }
+    }
+}
+`;
+    const fileId = "AetherMenuGUI.java";
+    const meta = fileIconMeta(fileId);
+    state.files[fileId] = { id: fileId, name: fileId, content: code, dirty: true, ...meta };
+    toggleModal("guiDesignerModal", false);
+    closeWikiReader();
+    openFile(fileId);
+    analyzeAllFiles();
+    notify("Сгенерирован готовый класс AetherMenuGUI.java!");
+  }
+
+  // -------------------- GITHUB INTEGRATION --------------------
+  async function refreshGitHubStatus() {
+    if (!api || !api.github) return;
+    state.github.loading = true;
+    if (state.view === "github") renderSidebar();
+    const res = await api.github.status();
+    state.github = { ...res, loading: false };
+    document.getElementById("ghOnlineDot").classList.toggle("hidden", !res.connected);
+    statusGhText.textContent = res.connected ? `GitHub: @${res.user.login}` : "GitHub: не подключён";
+    if (state.view === "github") renderSidebar();
+  }
+
+  // -------------------- LIVE ANALYZER & QUICK-FIX --------------------
   function analyzeAllFiles() {
     state.diagnosticsByFile = {};
     const ctx = {
@@ -326,9 +495,7 @@ pluginManagement {
     const list = [];
     for (const arr of Object.values(state.diagnosticsByFile)) list.push(...arr);
     for (const be of state.buildErrors) {
-      if (!list.some((d) => d.file === be.file && d.line === be.line && d.message === be.message)) {
-        list.push(be);
-      }
+      if (!list.some((d) => d.file === be.file && d.line === be.line && d.message === be.message)) list.push(be);
     }
     return list;
   }
@@ -336,16 +503,12 @@ pluginManagement {
   function applySingleFix(fileId, diagId) {
     const file = state.files[fileId];
     if (!file) return;
-    const all = getAllDiagnostics();
-    const diag = all.find((d) => d.id === diagId && d.fix);
+    const diag = getAllDiagnostics().find((d) => d.id === diagId && d.fix);
     if (!diag) return;
-
     file.content = Analyzer.applyQuickFix(file.content, diag.fix);
     file.dirty = true;
     state.buildErrors = state.buildErrors.filter((e) => !(e.file === fileId && e.line === diag.line));
-    if (state.activeTab === fileId) {
-      renderEditorContent();
-    }
+    if (state.activeTab === fileId) renderEditorContent();
     analyzeAllFiles();
     renderTabs();
     notify(`⚡ Исправлено: ${diag.fix.title}`);
@@ -355,46 +518,39 @@ pluginManagement {
     const file = state.files[state.activeTab];
     if (!file || file.isDecompiled) return;
     let fixedCount = 0;
-
-    // Iteratively apply available fixes so line offsets stay consistent
-    for (let guard = 0; guard < 25; guard++) {
+    for (let g = 0; g < 25; g++) {
       const diags = Analyzer.analyzeFile(file, {
         projectName: state.projectName,
         groupId: state.projectConfig.groupId,
         selectedJdkMajor: state.selectedJdk ? state.selectedJdk.major : 21
       });
-      const firstFixable = diags.find((d) => d.fix);
-      if (!firstFixable) break;
-      const updated = Analyzer.applyQuickFix(file.content, firstFixable.fix);
-      if (updated === file.content) break;
-      file.content = updated;
+      const first = diags.find((d) => d.fix);
+      if (!first) break;
+      const next = Analyzer.applyQuickFix(file.content, first.fix);
+      if (next === file.content) break;
+      file.content = next;
       file.dirty = true;
       fixedCount++;
     }
-
     if (fixedCount > 0) {
       state.buildErrors = state.buildErrors.filter((e) => e.file !== file.id);
       renderEditorContent();
       analyzeAllFiles();
       renderTabs();
-      notify(`⚡ Автоисправление: исправлено проблем (${fixedCount}) в ${file.name}`);
+      notify(`⚡ Исправлено проблем (${fixedCount}) в ${file.name}`);
     }
   }
 
   function updateQuickFixBar() {
-    const file = state.files[state.activeTab];
-    if (!file) {
+    if (state.activeWikiArticle) {
       quickfixBar.classList.add("hidden");
       return;
     }
+    const file = state.files[state.activeTab];
+    if (!file) { quickfixBar.classList.add("hidden"); return; }
     const lineDiags = getAllDiagnostics().filter((d) => d.file === file.id && d.line === state.activeLine);
     const fixable = lineDiags.find((d) => d.fix) || lineDiags[0];
-
-    if (!fixable) {
-      quickfixBar.classList.add("hidden");
-      return;
-    }
-
+    if (!fixable) { quickfixBar.classList.add("hidden"); return; }
     quickfixBar.classList.remove("hidden");
     quickfixBar.classList.toggle("is-warn", fixable.severity === "warning");
     quickfixBar.innerHTML = `
@@ -404,11 +560,7 @@ pluginManagement {
         </strong>
         <span style="margin-left:6px;color:var(--text-main);">${escapeHtml(fixable.message)}</span>
       </div>
-      ${
-        fixable.fix
-          ? `<button class="quickfix-action-btn" data-fix-file="${escapeHtml(file.id)}" data-fix-id="${escapeHtml(fixable.id)}">⚡ ${escapeHtml(fixable.fix.title)}</button>`
-          : ``
-      }
+      ${fixable.fix ? `<button class="quickfix-action-btn" data-fix-file="${escapeHtml(file.id)}" data-fix-id="${escapeHtml(fixable.id)}">⚡ ${escapeHtml(fixable.fix.title)}</button>` : ``}
     `;
   }
 
@@ -431,14 +583,12 @@ pluginManagement {
     const curDiags = all.filter((d) => d.file === state.activeTab);
     const fErr = curDiags.filter((d) => d.severity === "error").length;
     const fWarn = curDiags.filter((d) => d.severity === "warning").length;
-    const hasFixable = curDiags.some((d) => d.fix);
-    fixAllFileBtn.classList.toggle("hidden", !hasFixable);
+    fixAllFileBtn.classList.toggle("hidden", !curDiags.some((d) => d.fix));
 
-    if (fErr || fWarn) {
-      fileDiagSummary.innerHTML = `${fErr ? `<span class="diag-err">⊗ ${fErr}</span>` : ""}${fWarn ? `<span class="diag-warn" style="margin-left:6px">⚠ ${fWarn}</span>` : ""}`;
-    } else {
-      fileDiagSummary.innerHTML = `<span style="color:var(--ok);font-size:11px;">✓ Чисто</span>`;
-    }
+    fileDiagSummary.innerHTML =
+      fErr || fWarn
+        ? `${fErr ? `<span class="diag-err">⊗ ${fErr}</span>` : ""}${fWarn ? `<span class="diag-warn" style="margin-left:6px">⚠ ${fWarn}</span>` : ""}`
+        : `<span style="color:var(--ok);font-size:11px;">✓ Чисто</span>`;
 
     renderGutterAndMarkers();
     updateQuickFixBar();
@@ -446,34 +596,29 @@ pluginManagement {
     if (state.view === "explorer") renderSidebar();
   }
 
-  // -------------------- FUNCTION CALL HELPER POPUP --------------------
+  // -------------------- FUNCTION CALL HELPER --------------------
   function detectCallContext(textBeforeCursor) {
     const linePart = textBeforeCursor.split("\n").pop() || "";
-    const dotMatch = linePart.match(/([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(\))?\.\s*([A-Za-z0-9_]*)$/);
-    if (!dotMatch) return null;
-    const receiver = dotMatch[1];
-    const filter = (dotMatch[2] || "").toLowerCase();
-
+    const m = linePart.match(/([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(\))?\.\s*([A-Za-z0-9_]*)$/);
+    if (!m) return null;
+    const rec = m[1];
+    const flt = (m[2] || "").toLowerCase();
     const sigs = Wiki.CALL_SIGNATURES;
-    let groupKey = "plugin";
-    if (sigs[receiver]) groupKey = receiver;
-    else if (/player|sender|target/i.test(receiver)) groupKey = "player";
-    else if (/event|ev/i.test(receiver)) groupKey = "event";
-    else if (/cfg|config/i.test(receiver)) groupKey = "config";
-    else if (/logger|log/i.test(receiver)) groupKey = "getLogger";
-    else if (/server/i.test(receiver)) groupKey = "getServer";
-
-    const items = (sigs[groupKey] || sigs.plugin).filter(
-      (item) => !filter || item.name.toLowerCase().includes(filter)
-    );
-    return { title: `Вызовы для ${receiver}.`, items, filterLen: filter.length };
+    let key = "plugin";
+    if (sigs[rec]) key = rec;
+    else if (/player|sender|target/i.test(rec)) key = "player";
+    else if (/event|ev/i.test(rec)) key = "event";
+    else if (/cfg|config/i.test(rec)) key = "config";
+    else if (/logger|log/i.test(rec)) key = "getLogger";
+    else if (/server/i.test(rec)) key = "getServer";
+    const items = (sigs[key] || sigs.plugin).filter((i) => !flt || i.name.toLowerCase().includes(flt));
+    return { title: `Вызовы для ${rec}.`, items, filterLen: flt.length };
   }
 
   function openCallPopup(forceGeneral = false) {
+    if (state.activeWikiArticle) return;
     const pos = codeInput.selectionStart || 0;
-    const before = codeInput.value.slice(0, pos);
-    const ctx = detectCallContext(before);
-
+    const ctx = detectCallContext(codeInput.value.slice(0, pos));
     let items = [];
     let title = "Помощь по вызовам Java & Plugin API";
     let filterLen = 0;
@@ -483,17 +628,11 @@ pluginManagement {
       title = ctx.title;
       filterLen = ctx.filterLen;
     } else if (forceGeneral) {
-      items = [
-        ...Wiki.CALL_SIGNATURES.plugin,
-        ...Wiki.CALL_SIGNATURES.Bukkit.slice(0, 3),
-        ...Wiki.CALL_SIGNATURES.MiniMessage,
-        ...Wiki.CALL_SIGNATURES.CompletableFuture.slice(0, 2)
-      ];
+      items = [...Wiki.CALL_SIGNATURES.plugin, ...Wiki.CALL_SIGNATURES.Bukkit.slice(0, 3), ...Wiki.CALL_SIGNATURES.MiniMessage, ...Wiki.CALL_SIGNATURES.CompletableFuture];
     } else {
       closeCallPopup();
       return;
     }
-
     state.callPopup = { open: true, items, selected: 0, title, filterLen };
     renderCallPopup();
   }
@@ -504,24 +643,15 @@ pluginManagement {
   }
 
   function renderCallPopup() {
-    if (!state.callPopup.open || state.callPopup.items.length === 0) {
+    if (!state.callPopup.open || !state.callPopup.items.length) {
       callPopup.classList.add("hidden");
       return;
     }
     callPopup.classList.remove("hidden");
     callPopupTitle.textContent = state.callPopup.title;
-
     callPopupList.innerHTML = state.callPopup.items
-      .map(
-        (it, i) => `
-        <div class="call-item ${i === state.callPopup.selected ? "selected" : ""}" data-call-idx="${i}">
-          <span>${escapeHtml(it.sig)}</span>
-          <span class="call-ret">${escapeHtml(it.ret)}</span>
-        </div>
-      `
-      )
+      .map((it, i) => `<div class="call-item ${i === state.callPopup.selected ? "selected" : ""}" data-call-idx="${i}"><span>${escapeHtml(it.sig)}</span><span class="call-ret">${escapeHtml(it.ret)}</span></div>`)
       .join("");
-
     const cur = state.callPopup.items[state.callPopup.selected] || state.callPopup.items[0];
     callPopupDesc.textContent = cur ? cur.desc : "";
   }
@@ -531,59 +661,47 @@ pluginManagement {
     if (!item || codeInput.readOnly) return;
     const pos = codeInput.selectionStart || 0;
     const start = Math.max(0, pos - (state.callPopup.filterLen || 0));
-    const nextVal = codeInput.value.slice(0, start) + item.insert + codeInput.value.slice(pos);
-    codeInput.value = nextVal;
-    const newCaret = start + item.insert.length;
+    codeInput.value = codeInput.value.slice(0, start) + item.insert + codeInput.value.slice(pos);
+    const caret = start + item.insert.length;
     codeInput.focus();
-    codeInput.setSelectionRange(newCaret, newCaret);
+    codeInput.setSelectionRange(caret, caret);
     closeCallPopup();
     codeInput.dispatchEvent(new Event("input"));
   }
 
   function insertTextAtCursor(snippet) {
+    closeWikiReader();
     const file = state.files[state.activeTab];
-    if (!file || file.isDecompiled) {
-      notify("Откройте редактируемый файл, чтобы вставить код.");
-      return;
-    }
+    if (!file || file.isDecompiled) return notify("Откройте редактируемый файл для вставки кода");
     const pos = codeInput.selectionStart || codeInput.value.length;
     codeInput.value = codeInput.value.slice(0, pos) + "\n" + snippet + "\n" + codeInput.value.slice(pos);
     codeInput.focus();
     codeInput.dispatchEvent(new Event("input"));
-    notify("Фрагмент вставлен в редактор");
+    notify("Код из Wiki вставлен в редактор");
   }
 
-  // -------------------- DESKTOP FILESYSTEM & PLUGIN CREATOR --------------------
+  // -------------------- PROJECT FILESYSTEM --------------------
   function loadDiskProject(projectData) {
     if (!projectData) return;
+    closeWikiReader();
     state.rootDir = projectData.rootDir;
     state.projectName = projectData.projectName;
     state.projectConfig.name = projectData.projectName;
     state.tree = projectData.tree;
     state.files = {};
-
     for (const [rel, f] of Object.entries(projectData.files)) {
       const meta = fileIconMeta(f.name);
-      state.files[rel] = {
-        id: rel,
-        name: f.name,
-        relPath: rel,
-        fullPath: f.fullPath,
-        content: f.content,
-        dirty: false,
-        ...meta
-      };
+      state.files[rel] = { id: rel, name: f.name, relPath: rel, fullPath: f.fullPath, content: f.content, dirty: false, ...meta };
     }
-
     document.getElementById("activeProjectName").textContent = state.projectName;
     statusDiskPath.textContent = state.rootDir;
+    statusDiskPath.title = state.rootDir;
 
     const allIds = Object.keys(state.files);
     const javaFirst = allIds.find((k) => k.endsWith(".java")) || allIds[0];
     state.openTabs = allIds.slice(0, 4);
     if (javaFirst && !state.openTabs.includes(javaFirst)) state.openTabs.unshift(javaFirst);
     state.activeTab = javaFirst || null;
-
     renderTabs();
     if (state.activeTab) renderEditorContent();
     analyzeAllFiles();
@@ -598,84 +716,62 @@ pluginManagement {
       await api.fs.saveFile({ rootDir: state.rootDir, relPath: file.id, content: file.content });
       file.dirty = false;
       renderTabs();
-      notify(`Сохранено на диск: ${file.name}`);
+      notify(`Сохранено: ${file.name}`);
     } else {
       file.dirty = false;
       renderTabs();
-      notify(`Сохранено в памяти (${file.name}). Создайте или откройте проект на диске для записи файлов.`);
+      notify(`Сохранено в сессии (${file.name}). Нажмите «+ Плагин», чтобы сохранить проект на диске.`);
     }
   }
 
   async function openFolderFromDisk() {
-    if (!api) return notify("Откройте AetherIDE как десктоп-приложение (start-aetheride.bat)");
+    if (!api) return;
     const proj = await api.fs.openFolder();
     if (proj) loadDiskProject(proj);
   }
 
   async function openAndInspectRealJar() {
-    if (!api) return notify("Разбор реальных .jar доступен в десктоп-версии");
+    if (!api) return;
     try {
-      const report = await api.jar.pickAndInspect();
-      if (!report) return;
-      state.jarReport = report;
+      const rep = await api.jar.pickAndInspect();
+      if (!rep) return;
+      state.jarReport = rep;
       switchSidebar("analyzer");
+      closeWikiReader();
 
-      const reportId = `JAR:${report.fileName}`;
-      const manifestText = report.pluginYml || report.paperYml || report.manifest || "// plugin.yml не найден внутри архива";
-      const summaryHeader =
-        `# Разбор JAR: ${report.fileName}\n` +
-        `# Размер: ${(report.sizeBytes / 1024).toFixed(1)} КБ | Классов: ${report.classCount} | Версия байткода: ${report.javaLabel}\n\n`;
+      const reportId = `JAR:${rep.fileName}`;
+      const secText = rep.security.safe ? "Безопасность: ЧИСТО" : `Внимание: ${rep.security.warnings.join(" | ")}`;
+      const manifestText = rep.pluginYml || rep.paperYml || rep.manifest || "// plugin.yml не найден в JAR";
+      const header = `# Разбор JAR: ${rep.fileName}\n# Размер: ${(rep.sizeBytes / 1024).toFixed(1)} КБ | Классов: ${rep.classCount} | ${rep.javaLabel}\n# ${secText}\n\n`;
 
-      state.files[reportId] = {
-        id: reportId,
-        name: `${report.fileName} [Разбор]`,
-        lang: "yaml",
-        icon: "◈",
-        iconClass: "ico-jar",
-        isDecompiled: true,
-        content: summaryHeader + manifestText
-      };
+      state.files[reportId] = { id: reportId, name: `${rep.fileName} [JAR]`, lang: "yaml", icon: "◈", iconClass: "ico-jar", isDecompiled: true, content: header + manifestText };
       openFile(reportId);
-      notify(`Разобран JAR: ${report.fileName} (${report.classCount} классов, ${report.javaLabel})`);
+      notify(`Разобран ${rep.fileName} (${rep.classCount} классов, ${rep.javaLabel})`);
     } catch (err) {
-      notify(`Ошибка чтения JAR: ${err.message}`);
+      notify(`Ошибка разбора JAR: ${err.message}`);
     }
   }
 
-  // -------------------- AUTO-DETECT JDKs --------------------
+  // -------------------- JDKs & BUILD --------------------
   async function loadSystemJdks() {
-    statusJdkText.textContent = "Поиск Java...";
-    if (api) {
-      const data = await api.system.getJdks();
-      state.jdks = data.jdks || [];
-      state.defaultProjectsDir = data.defaultProjectsDir || "";
-      document.getElementById("npDir").value = state.defaultProjectsDir;
-      if (state.jdks.length > 0) {
-        const def = state.jdks.find((j) => j.isDefault) || state.jdks[0];
-        selectJdk(def, false);
-        state.terminalEntries.push({
-          type: "info",
-          text: `✦ Автоопределение Java на ПК: ${state.jdks.map((j) => `JDK ${j.major} (${j.version})`).join(" • ")}`
-        });
-      } else {
-        statusJdkText.textContent = "Java не найдена";
-      }
+    if (!api) return;
+    const data = await api.system.getJdks();
+    state.jdks = data.jdks || [];
+    state.defaultProjectsDir = data.defaultProjectsDir || state.defaultProjectsDir;
+    document.getElementById("npDir").value = state.defaultProjectsDir;
+    if (state.jdks.length > 0) {
+      const def = state.jdks.find((j) => j.isDefault) || state.jdks[0];
+      selectJdk(def, false);
+      state.terminalEntries.push({ type: "info", text: `✦ Найдено JDK на ПК: ${state.jdks.map((j) => `Java ${j.major} (${j.version})`).join(" • ")}` });
+    } else {
+      statusJdkText.textContent = "Java не найдена";
     }
-    populateWizardJdks();
-    renderDock();
-    if (state.view === "builder") renderSidebar();
-  }
-
-  function populateWizardJdks() {
     const sel = document.getElementById("npJava");
-    const versions = Array.from(new Set([...state.jdks.map((j) => j.major).filter(Boolean), 21, 17, 25])).sort((a, b) => b - a);
-    sel.innerHTML = versions
-      .map((v) => {
-        const installed = state.jdks.some((j) => j.major === v);
-        const isSel = state.selectedJdk && state.selectedJdk.major === v;
-        return `<option value="${v}" ${isSel ? "selected" : ""}>Java ${v}${installed ? " (установлена на ПК)" : ""}</option>`;
-      })
+    const vers = Array.from(new Set([...state.jdks.map((j) => j.major).filter(Boolean), 25, 21, 17])).sort((a, b) => b - a);
+    sel.innerHTML = vers
+      .map((v) => `<option value="${v}" ${state.selectedJdk && state.selectedJdk.major === v ? "selected" : ""}>Java ${v}${state.jdks.some((j) => j.major === v) ? " (установлена)" : ""}</option>`)
       .join("");
+    renderDock();
   }
 
   function selectJdk(jdk, showToast = true) {
@@ -687,12 +783,10 @@ pluginManagement {
     if (showToast) notify(`Выбрана ${jdk.label}`);
   }
 
-  // -------------------- REAL BUILD RUNNER --------------------
   async function runBuild() {
     if (state.isBuilding) return;
     state.isBuilding = true;
     state.buildErrors = [];
-
     const btn = document.getElementById("buildBtn");
     btn.classList.add("is-building");
     btn.querySelector("span").textContent = "Сборка...";
@@ -703,26 +797,21 @@ pluginManagement {
 
     analyzeAllFiles();
     const analyzerErrors = getAllDiagnostics().filter((d) => d.severity === "error");
-
-    state.terminalEntries = [
-      { type: "info", text: `> AetherBuild: сборка ${state.projectName} (${state.selectedJdk ? state.selectedJdk.label : "JDK " + state.projectConfig.javaMajor})` }
-    ];
+    state.terminalEntries = [{ type: "info", text: `> AetherBuild: ${state.projectName} (${state.selectedJdk ? state.selectedJdk.label : "JDK " + state.projectConfig.javaMajor})` }];
     renderDock();
 
     let javacErrors = [];
     if (api) {
-      const payloadFiles = {};
+      const filesPayload = {};
       for (const f of Object.values(state.files)) {
-        if (!f.isDecompiled) payloadFiles[f.id] = f.content;
+        if (!f.isDecompiled) filesPayload[f.id] = f.content;
       }
       const res = await api.build.run({
-        files: payloadFiles,
+        files: filesPayload,
         javaMajor: state.selectedJdk ? state.selectedJdk.major : state.projectConfig.javaMajor,
         projectDir: state.rootDir
       });
-      for (const line of res.logs || []) {
-        state.terminalEntries.push({ type: "dim", text: line });
-      }
+      for (const l of res.logs || []) state.terminalEntries.push({ type: "dim", text: l });
       javacErrors = (res.errors || []).filter((e) => e.severity === "error");
       state.buildErrors = res.errors || [];
     }
@@ -736,65 +825,52 @@ pluginManagement {
       state.isBuilding = false;
       btn.classList.remove("is-building");
       btn.querySelector("span").textContent = "Сборка";
-
       if (merged.length > 0) {
         statusDot.className = "status-dot err";
-        statusText.textContent = `Ошибок сборки: ${merged.length}`;
-        state.terminalEntries.push({ type: "dim", text: "Нажмите на ошибку ниже, чтобы перейти к строке и исправить её:" });
+        statusText.textContent = `Ошибок: ${merged.length}`;
+        state.terminalEntries.push({ type: "dim", text: "Нажмите на ошибку, чтобы перейти прямо к строке:" });
         for (const err of merged) {
-          state.terminalEntries.push({
-            type: "err-link",
-            file: err.file,
-            line: err.line,
-            text: `✖ ${err.file}:${err.line} — ${err.message}`
-          });
+          state.terminalEntries.push({ type: "err-link", file: err.file, line: err.line, text: `✖ ${err.file}:${err.line} — ${err.message}` });
         }
         state.terminalEntries.push({ type: "dim", text: "BUILD FAILED" });
-        notify(`Найдено ошибок: ${merged.length}. Кликните по ошибке или нажмите «⚡ Исправить всё».`);
+        notify(`Ошибок при сборке: ${merged.length}. Нажмите на ошибку или «⚡ Исправить всё».`);
       } else {
         statusDot.className = "status-dot";
         statusText.textContent = "Готово";
         state.terminalEntries.push({ type: "ok", text: `BUILD SUCCESSFUL • ${state.projectName}-${state.projectConfig.version}.jar` });
         notify(`Сборка успешна: ${state.projectName}-${state.projectConfig.version}.jar`);
       }
-
       updateDiagnosticsUI();
       renderDock();
-    }, 300);
+    }, 280);
   }
 
   function jumpToLine(fileId, lineNumber) {
     if (!state.files[fileId]) return;
+    closeWikiReader();
     if (state.activeTab !== fileId) openFile(fileId);
-    const text = state.files[fileId].content || "";
-    const lines = text.split("\n");
-    const targetLine = Math.max(1, Math.min(lines.length, Number(lineNumber) || 1));
-
+    const lines = (state.files[fileId].content || "").split("\n");
+    const target = Math.max(1, Math.min(lines.length, Number(lineNumber) || 1));
     let offset = 0;
-    for (let i = 0; i < targetLine - 1; i++) offset += lines[i].length + 1;
-
-    state.activeLine = targetLine;
+    for (let i = 0; i < target - 1; i++) offset += lines[i].length + 1;
+    state.activeLine = target;
     state.activeCol = 1;
     codeInput.focus();
-    codeInput.setSelectionRange(offset, offset + (lines[targetLine - 1] || "").length);
-    codeInput.scrollTop = Math.max(0, (targetLine - 4) * 23);
+    codeInput.setSelectionRange(offset, offset + (lines[target - 1] || "").length);
+    codeInput.scrollTop = Math.max(0, (target - 4) * 23);
     syncScroll();
-    renderGutterAndMarkers(targetLine);
+    renderGutterAndMarkers(target);
     updateQuickFixBar();
     updateCursorPosition();
   }
 
   // -------------------- AUTO-UPDATER --------------------
   async function checkForUpdates(forceOpen = false) {
-    let info = null;
-    if (api) {
-      info = await api.update.check();
-    }
+    if (!api) return;
+    const info = await api.update.check();
     if (!info) return;
     info.currentVersion = state.currentVersion;
-    info.updateAvailable = info.latestVersion !== state.currentVersion;
     state.updateInfo = info;
-
     document.getElementById("updateRailDot").classList.toggle("hidden", !info.updateAvailable);
 
     if (info.updateAvailable && (forceOpen || !sessionStorage.getItem("aether_upd_later"))) {
@@ -805,67 +881,8 @@ pluginManagement {
       document.getElementById("updActions").classList.remove("hidden");
       toggleModal("updateModal", true);
     } else if (forceOpen) {
-      notify(`У вас установлена последняя версия AetherIDE v${state.currentVersion}`);
+      notify(`У вас установлена актуальная версия AetherIDE v${state.currentVersion}!`);
     }
-  }
-
-  function performUpdateInstall() {
-    document.getElementById("updActions").classList.add("hidden");
-    document.getElementById("updProgressWrap").classList.remove("hidden");
-    const fill = document.getElementById("updProgressFill");
-    const pct = document.getElementById("updProgressPct");
-    const label = document.getElementById("updProgressLabel");
-
-    const steps = [
-      { p: 30, text: "Подключение к GitHub Aetherdev-pro/AetherIDE..." },
-      { p: 65, text: "Загрузка обновления..." },
-      { p: 92, text: "Проверка подписи и применение..." },
-      { p: 100, text: "Обновление завершено!" }
-    ];
-    let i = 0;
-    const t = setInterval(() => {
-      const s = steps[i++];
-      if (!s) {
-        clearInterval(t);
-        state.currentVersion = state.updateInfo.latestVersion;
-        statusVersionText.textContent = `v${state.currentVersion}`;
-        document.getElementById("updateRailDot").classList.add("hidden");
-        toggleModal("updateModal", false);
-        notify(`AetherIDE обновлён до v${state.currentVersion}!`);
-        return;
-      }
-      fill.style.width = `${s.p}%`;
-      pct.textContent = `${s.p}%`;
-      label.textContent = s.text;
-    }, 450);
-  }
-
-  // -------------------- POM & GRADLE GENERATORS --------------------
-  function buildPomContent(cfg) {
-    const dep =
-      cfg.api === "velocity"
-        ? `        <dependency>\n            <groupId>com.velocitypowered</groupId>\n            <artifactId>velocity-api</artifactId>\n            <version>3.4.0-SNAPSHOT</version>\n            <scope>provided</scope>\n        </dependency>`
-        : cfg.api === "spigot"
-        ? `        <dependency>\n            <groupId>org.spigotmc</groupId>\n            <artifactId>spigot-api</artifactId>\n            <version>1.21.4-R0.1-SNAPSHOT</version>\n            <scope>provided</scope>\n        </dependency>`
-        : `        <dependency>\n            <groupId>io.papermc.paper</groupId>\n            <artifactId>paper-api</artifactId>\n            <version>1.21.4-R0.1-SNAPSHOT</version>\n            <scope>provided</scope>\n        </dependency>`;
-
-    return `<project xmlns="http://maven.apache.org/POM/4.0.0">
-    <modelVersion>4.0.0</modelVersion>
-    <groupId>${cfg.groupId}</groupId>
-    <artifactId>${cfg.name}</artifactId>
-    <version>${cfg.version}</version>
-
-    <properties>
-        <maven.compiler.source>${cfg.javaMajor}</maven.compiler.source>
-        <maven.compiler.target>${cfg.javaMajor}</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
-
-    <dependencies>
-${dep}
-    </dependencies>
-</project>
-`;
   }
 
   // -------------------- RENDER SIDEBAR --------------------
@@ -878,142 +895,211 @@ ${dep}
       if (!e && !w) return "";
       return `<span class="tree-diag">${e ? `<span class="diag-err">${e}</span>` : ""}${w ? `<span class="diag-warn">${w}</span>` : ""}</span>`;
     };
-
     return nodes
       .map((n) => {
-        const pad = 10 + depth * 14;
+        const pad = 10 + depth * 13;
         if (n.type === "dir") {
-          return `
-            <div class="tree-row" style="padding-left:${pad}px"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(n.name)}</div>
-            ${renderTreeNodes(n.children || [], depth + 1)}
-          `;
+          return `<div class="tree-row" style="padding-left:${pad}px"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(n.name)}</div>${renderTreeNodes(n.children || [], depth + 1)}`;
         }
         const f = state.files[n.relPath];
         if (!f) return "";
-        return `
-          <div class="tree-row ${state.activeTab === f.id ? "active" : ""}" style="padding-left:${pad}px" data-open="${escapeHtml(f.id)}">
-            <span class="tree-icon ${f.iconClass}">${f.icon}</span>
-            <span>${escapeHtml(f.name)}</span>
-            ${diagBadge(f.id)}
-          </div>
-        `;
+        return `<div class="tree-row ${state.activeTab === f.id ? "active" : ""}" style="padding-left:${pad}px" data-open="${escapeHtml(f.id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span>${diagBadge(f.id)}</div>`;
       })
       .join("");
   }
 
   function renderSidebar() {
-    document.querySelectorAll(".rail-item[data-view]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.view === state.view);
-    });
-
+    document.querySelectorAll(".rail-item[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
     const titles = {
       explorer: "EXPLORER",
       search: "ПОИСК",
       builder: "СБОРКА & JDK",
-      wiki: "WIKI JAVA & API",
+      wiki: "MINECRAFT WIKI",
+      github: "GITHUB STUDIO",
       analyzer: "РАЗБОР JAR",
-      helpers: "УТИЛИТЫ"
+      helpers: "УТИЛИТЫ & GUI"
     };
     sidebarTitle.textContent = titles[state.view] || "EXPLORER";
 
     if (state.view === "explorer") {
-      if (state.tree) {
-        sidebarBody.innerHTML = `
-          <div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>
-          ${renderTreeNodes(state.tree, 1)}
-        `;
-      } else {
-        const all = getAllDiagnostics();
-        const diagBadge = (id) => {
-          const list = all.filter((d) => d.file === id);
-          const e = list.filter((d) => d.severity === "error").length;
-          const w = list.filter((d) => d.severity === "warning").length;
-          if (!e && !w) return "";
-          return `<span class="tree-diag">${e ? `<span class="diag-err">${e}</span>` : ""}${w ? `<span class="diag-warn">${w}</span>` : ""}</span>`;
-        };
-        const projectFiles = Object.values(state.files).filter((f) => !f.isDecompiled);
-        sidebarBody.innerHTML = `
-          <div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>
-          ${projectFiles
-            .map(
-              (f) => `
-              <div class="tree-row ${state.activeTab === f.id ? "active" : ""}" style="padding-left:22px" data-open="${escapeHtml(f.id)}">
-                <span class="tree-icon ${f.iconClass}">${f.icon}</span>
-                <span>${escapeHtml(f.name)}</span>
-                ${diagBadge(f.id)}
-              </div>
-            `
-            )
-            .join("")}
-          <button class="pill-btn-soft" id="expCreatePluginBtn" style="margin-top:12px;">✦ Создать плагин на диске</button>
-          <button class="pill-btn-soft" id="expOpenFolderBtn" style="margin-top:6px;">📁 Открыть папку проекта</button>
-        `;
-        document.getElementById("expCreatePluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
-        document.getElementById("expOpenFolderBtn").addEventListener("click", openFolderFromDisk);
-      }
+      const allFiles = Object.values(state.files).filter((f) => !f.isDecompiled);
+      const totalLines = allFiles.reduce((s, f) => s + (f.content || "").split("\n").length, 0);
+      const allDiags = getAllDiagnostics();
+      const errs = allDiags.filter((d) => d.severity === "error").length;
+      const grade = errs === 0 ? "A+" : errs <= 2 ? "B" : "C";
+
+      const treeHtml = state.tree
+        ? `<div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>${renderTreeNodes(state.tree, 1)}`
+        : `<div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>` +
+          allFiles
+            .map((f) => `<div class="tree-row ${state.activeTab === f.id ? "active" : ""}" style="padding-left:22px" data-open="${escapeHtml(f.id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span></div>`)
+            .join("");
+
+      sidebarBody.innerHTML = `
+        ${treeHtml}
+        <div class="clean-card" style="margin-top:12px;">
+          <h4><span>Здоровье проекта</span><span class="frost-badge ${errs === 0 ? "ok-badge" : "warn-badge"}">${grade}</span></h4>
+          <p>Файлов: <strong>${allFiles.length}</strong> • Строк кода: <strong>${totalLines}</strong></p>
+          <div class="btn-row">
+            <button class="pill-btn-soft" id="expNewPluginBtn">+ Плагин</button>
+            <button class="pill-btn-soft" id="expOpenFolderBtn">Открыть</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("expNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
+      document.getElementById("expOpenFolderBtn").addEventListener("click", openFolderFromDisk);
     } else if (state.view === "wiki") {
-      const cats = ["Все", "Paper / Bukkit API", "Java Core", "Velocity Proxy", "Сборка и манифесты"];
+      const cats = ["Все", "Paper / Bukkit API", "Java Core", "Сборка и Velocity"];
       const q = state.wikiQuery.trim().toLowerCase();
       const articles = Wiki.WIKI_ARTICLES.filter((a) => {
         const catOk = state.wikiCategory === "Все" || a.category === state.wikiCategory;
-        const qOk =
-          !q ||
-          a.title.toLowerCase().includes(q) ||
-          a.summary.toLowerCase().includes(q) ||
-          a.tags.some((t) => t.toLowerCase().includes(q));
+        const qOk = !q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.tags.some((t) => t.toLowerCase().includes(q));
         return catOk && qOk;
       });
 
       sidebarBody.innerHTML = `
-        <input class="clean-input" id="wikiSearchInput" value="${escapeHtml(state.wikiQuery)}" placeholder="Поиск по Wiki (например: Event, Async, List)..." />
+        <input class="clean-input" id="wikiSearchInput" value="${escapeHtml(state.wikiQuery)}" placeholder="Поиск по Minecraft & Java Wiki..." />
         <div class="wiki-cats">
           ${cats.map((c) => `<button class="wiki-cat-btn ${state.wikiCategory === c ? "active" : ""}" data-wiki-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
         </div>
-        ${
-          articles.length
-            ? articles
-                .map(
-                  (a) => `
-                <div class="wiki-item">
-                  <div class="wiki-item-head">
-                    <span class="wiki-item-title">${escapeHtml(a.title)}</span>
-                    <span class="frost-badge">${escapeHtml(a.category.split(" ")[0])}</span>
-                  </div>
-                  <p class="wiki-summary">${escapeHtml(a.summary)}</p>
-                  <ul class="wiki-calls">
-                    ${a.calls.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}
-                  </ul>
-                  <pre class="wiki-code">${escapeHtml(a.code)}</pre>
-                  <div class="btn-row" style="margin-top:0;">
-                    <button class="pill-btn-soft" data-wiki-insert="${escapeHtml(a.id)}">Вставить в код</button>
-                    <button class="pill-btn-soft" data-wiki-copy="${escapeHtml(a.id)}">Копировать</button>
-                  </div>
+        ${articles
+          .map(
+            (a) => `
+            <div class="wiki-card" data-open-wiki="${escapeHtml(a.id)}">
+              <div class="wiki-thumb-wrap">
+                <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" class="wiki-thumb" />
+                <div class="wiki-thumb-overlay">
+                  <span class="frost-badge">${escapeHtml(a.category.split(" ")[0])}</span>
+                  <span class="frost-badge ok-badge">${escapeHtml(a.level)}</span>
                 </div>
-              `
-                )
-                .join("")
-            : `<p style="color:var(--text-dim);font-size:12px;padding:6px;">Ничего не найдено по запросу.</p>`
-        }
+              </div>
+              <div class="wiki-card-body">
+                <div class="wiki-card-title">${escapeHtml(a.title)}</div>
+                <div class="wiki-card-desc">${escapeHtml(a.summary)}</div>
+              </div>
+            </div>
+          `
+          )
+          .join("")}
       `;
       const inp = document.getElementById("wikiSearchInput");
       inp.addEventListener("input", () => {
         state.wikiQuery = inp.value;
         renderSidebar();
-        const nextInp = document.getElementById("wikiSearchInput");
-        if (nextInp) {
-          nextInp.focus();
-          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
-        }
+        const ni = document.getElementById("wikiSearchInput");
+        if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
       });
+    } else if (state.view === "github") {
+      const gh = state.github;
+      if (gh.connected && gh.user) {
+        sidebarBody.innerHTML = `
+          <div class="gh-profile-card">
+            <img src="${escapeHtml(gh.user.avatarUrl)}" alt="GitHub" class="gh-avatar" />
+            <div style="min-width:0;flex:1;">
+              <strong style="display:block;font-size:13px;">${escapeHtml(gh.user.name)}</strong>
+              <span style="font-size:11.5px;color:var(--accent-bright);">@${escapeHtml(gh.user.login)}</span>
+              <span style="display:block;font-size:10.5px;color:var(--text-dim);">Подключён (${gh.method === "gh-cli" ? "GitHub CLI" : "Token"}) • Репозиториев: ${gh.user.publicRepos}</span>
+            </div>
+          </div>
+
+          <div class="clean-card">
+            <h4>Опубликовать плагин на GitHub</h4>
+            <label class="field-label">Имя репозитория</label>
+            <input class="clean-input" id="ghRepoName" value="${escapeHtml(state.projectName)}" />
+            <label class="field-label">Описание</label>
+            <input class="clean-input" id="ghRepoDesc" value="Minecraft плагин, созданный в AetherIDE (Aetherdev.pro)" />
+            <label class="field-label">Видимость</label>
+            <select class="clean-select" id="ghRepoVis">
+              <option value="public">Публичный (Public)</option>
+              <option value="private">Приватный (Private)</option>
+            </select>
+            <button class="pill-btn" id="ghPublishBtn">🚀 Выложить плагин на GitHub</button>
+            <button class="pill-btn-soft" id="ghQuickPushBtn" style="margin-top:6px;">↑ Быстрый Commit & Push</button>
+          </div>
+
+          <div class="clean-card">
+            <h4>Ваши репозитории</h4>
+            ${(gh.repos || [])
+              .map(
+                (r) => `
+                <div class="option-row" data-open-url="${escapeHtml(r.url)}">
+                  <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}</span>
+                  <span class="muted-tag">${r.private ? "Private" : "Public"}</span>
+                </div>
+              `
+              )
+              .join("")}
+            <button class="pill-btn-soft" id="ghRefreshBtn" style="margin-top:8px;">↻ Обновить список</button>
+          </div>
+        `;
+
+        document.getElementById("ghPublishBtn").addEventListener("click", async () => {
+          if (!state.rootDir) {
+            notify("Сначала создайте плагин (+ Плагин) или откройте папку с диска!");
+            toggleModal("pluginWizardModal", true);
+            return;
+          }
+          const btn = document.getElementById("ghPublishBtn");
+          btn.textContent = "Публикация...";
+          try {
+            const res = await api.github.publish({
+              projectDir: state.rootDir,
+              repoName: document.getElementById("ghRepoName").value.trim(),
+              description: document.getElementById("ghRepoDesc").value.trim(),
+              isPrivate: document.getElementById("ghRepoVis").value === "private"
+            });
+            state.terminalEntries.push({ type: "ok", text: `🚀 Плагин опубликован на GitHub: ${res.repoUrl}` });
+            renderDock();
+            notify(`Опубликовано: ${res.fullName}!`);
+            refreshGitHubStatus();
+            api.openExternal(res.repoUrl);
+          } catch (err) {
+            notify(`Ошибка GitHub: ${err.message}`);
+          } finally {
+            btn.textContent = "🚀 Выложить плагин на GitHub";
+          }
+        });
+
+        document.getElementById("ghQuickPushBtn").addEventListener("click", async () => {
+          if (!state.rootDir) return notify("Откройте папку проекта на диске");
+          try {
+            const res = await api.github.push({ projectDir: state.rootDir, message: "update: changes from AetherIDE" });
+            notify(res.message);
+          } catch (err) {
+            notify(`Ошибка Push: ${err.message}`);
+          }
+        });
+
+        document.getElementById("ghRefreshBtn").addEventListener("click", refreshGitHubStatus);
+      } else {
+        sidebarBody.innerHTML = `
+          <div class="clean-card">
+            <h4>Подключение GitHub аккаунта</h4>
+            <p>Авторизуйтесь через GitHub CLI (<code>gh auth login</code>) или вставьте Personal Access Token (с правом <code>repo</code>).</p>
+            <label class="field-label">GitHub Personal Access Token</label>
+            <input class="clean-input" type="password" id="ghTokenInput" placeholder="ghp_xxxxxxxxxxxx..." />
+            <button class="pill-btn" id="ghConnectTokenBtn">Подключить по токену</button>
+            <button class="pill-btn-soft" id="ghRetryCliBtn" style="margin-top:6px;">↻ Проверить вход через gh CLI</button>
+          </div>
+        `;
+        document.getElementById("ghConnectTokenBtn").addEventListener("click", async () => {
+          const tok = document.getElementById("ghTokenInput").value.trim();
+          try {
+            await api.github.connectToken(tok);
+            notify("GitHub аккаунт успешно подключён!");
+            refreshGitHubStatus();
+          } catch (err) {
+            notify(`Ошибка входа: ${err.message}`);
+          }
+        });
+        document.getElementById("ghRetryCliBtn").addEventListener("click", refreshGitHubStatus);
+      }
     } else if (state.view === "builder") {
       const jdkHtml = state.jdks
         .map(
           (j) => `
           <div class="jdk-item ${state.selectedJdk && state.selectedJdk.id === j.id ? "active" : ""}" data-select-jdk="${escapeHtml(j.id)}">
-            <div class="jdk-item-top">
-              <span>Java ${j.major} (${escapeHtml(j.version)})</span>
-              ${j.isDefault ? `<span class="frost-badge">ПК</span>` : ""}
-            </div>
+            <div class="jdk-item-top"><span>Java ${j.major} (${escapeHtml(j.version)})</span>${j.isDefault ? `<span class="frost-badge">ПК</span>` : ""}</div>
             <div class="jdk-item-path" title="${escapeHtml(j.home)}">${escapeHtml(j.home)}</div>
           </div>
         `
@@ -1025,7 +1111,7 @@ ${dep}
         <div class="clean-card">
           <h4><span>Java на этом ПК</span><span class="frost-badge">${state.jdks.length}</span></h4>
           ${jdkHtml || `<p>JDK не найдены</p>`}
-          <button class="pill-btn-soft" id="rescanJdkBtn" style="margin-top:8px;">↻ Обновить список JDK</button>
+          <button class="pill-btn-soft" id="rescanJdkBtn" style="margin-top:8px;">↻ Обновить JDK</button>
         </div>
 
         <div class="clean-card">
@@ -1035,15 +1121,7 @@ ${dep}
           <label class="field-label">Group ID</label>
           <input class="clean-input" id="wizGroup" value="${escapeHtml(cfg.groupId)}" />
           <label class="field-label">Версия Java</label>
-          <select class="clean-select" id="wizJava">
-            ${[25, 21, 17].map((v) => `<option value="${v}" ${Number(cfg.javaMajor) === v ? "selected" : ""}>Java ${v}</option>`).join("")}
-          </select>
-          <label class="field-label">Ядро</label>
-          <select class="clean-select" id="wizApi">
-            <option value="paper" ${cfg.api === "paper" ? "selected" : ""}>Paper 1.21.4</option>
-            <option value="spigot" ${cfg.api === "spigot" ? "selected" : ""}>Spigot 1.21.4</option>
-            <option value="velocity" ${cfg.api === "velocity" ? "selected" : ""}>Velocity 3.4</option>
-          </select>
+          <select class="clean-select" id="wizJava">${[25, 21, 17].map((v) => `<option value="${v}" ${Number(cfg.javaMajor) === v ? "selected" : ""}>Java ${v}</option>`).join("")}</select>
           <div class="btn-row">
             <button class="pill-btn-soft" id="applyPomBtn">Обновить pom.xml</button>
             <button class="pill-btn-soft" id="applyGradleBtn">Gradle конфиги</button>
@@ -1053,63 +1131,42 @@ ${dep}
         </div>
       `;
 
-      document.getElementById("rescanJdkBtn").addEventListener("click", () => {
-        loadSystemJdks();
-        notify("JDK пересканированы");
-      });
-
-      const readCfg = () => {
-        state.projectConfig.name = document.getElementById("wizName").value.trim() || "AeFunSettings";
-        state.projectConfig.groupId = document.getElementById("wizGroup").value.trim() || "aether.dev.pro";
-        state.projectConfig.javaMajor = Number(document.getElementById("wizJava").value) || 21;
-        state.projectConfig.api = document.getElementById("wizApi").value;
-      };
-
+      document.getElementById("rescanJdkBtn").addEventListener("click", () => { loadSystemJdks(); notify("JDK пересканированы"); });
+      document.getElementById("sidebarBuildRunBtn").addEventListener("click", runBuild);
       document.getElementById("applyPomBtn").addEventListener("click", () => {
-        readCfg();
-        if (!state.files["pom.xml"]) {
-          state.files["pom.xml"] = { id: "pom.xml", name: "pom.xml", lang: "xml", icon: "M", iconClass: "ico-xml", dirty: true, content: "" };
-        }
-        state.files["pom.xml"].content = buildPomContent(state.projectConfig);
-        state.files["pom.xml"].dirty = true;
+        cfg.name = document.getElementById("wizName").value.trim() || "AeFunSettings";
+        cfg.groupId = document.getElementById("wizGroup").value.trim() || "aether.dev.pro";
+        cfg.javaMajor = Number(document.getElementById("wizJava").value) || 21;
+        state.files["pom.xml"] = {
+          id: "pom.xml", name: "pom.xml", lang: "xml", icon: "M", iconClass: "ico-xml", dirty: true,
+          content: `<project xmlns="http://maven.apache.org/POM/4.0.0">\n    <modelVersion>4.0.0</modelVersion>\n    <groupId>${cfg.groupId}</groupId>\n    <artifactId>${cfg.name}</artifactId>\n    <version>${cfg.version}</version>\n    <properties>\n        <maven.compiler.source>${cfg.javaMajor}</maven.compiler.source>\n        <maven.compiler.target>${cfg.javaMajor}</maven.compiler.target>\n    </properties>\n</project>\n`
+        };
+        closeWikiReader();
         openFile("pom.xml");
         analyzeAllFiles();
-        notify(`pom.xml обновлён под Java ${state.projectConfig.javaMajor}`);
+        notify(`pom.xml обновлён под Java ${cfg.javaMajor}`);
       });
-
       document.getElementById("applyGradleBtn").addEventListener("click", () => {
-        readCfg();
+        cfg.name = document.getElementById("wizName").value.trim() || "AeFunSettings";
         state.files["settings.gradle"] = {
-          id: "settings.gradle",
-          name: "settings.gradle",
-          lang: "gradle",
-          icon: "G",
-          iconClass: "ico-gradle",
-          dirty: true,
-          content: `rootProject.name = '${state.projectConfig.name}'\n\npluginManagement {\n    repositories {\n        gradlePluginPortal()\n        mavenCentral()\n    }\n}\n`
+          id: "settings.gradle", name: "settings.gradle", lang: "gradle", icon: "G", iconClass: "ico-gradle", dirty: true,
+          content: `rootProject.name = '${cfg.name}'\n\npluginManagement {\n    repositories {\n        gradlePluginPortal()\n        mavenCentral()\n    }\n}\n`
         };
+        closeWikiReader();
         openFile("settings.gradle");
         analyzeAllFiles();
-        notify(`settings.gradle обновлён для ${state.projectConfig.name}`);
+        notify(`settings.gradle обновлён для ${cfg.name}`);
       });
-
-      document.getElementById("sidebarBuildRunBtn").addEventListener("click", runBuild);
-
       document.getElementById("injectTestErrBtn").addEventListener("click", () => {
-        const javaKey = Object.keys(state.files).find((k) => k.endsWith(".java"));
-        if (!javaKey) return;
-        const f = state.files[javaKey];
-        f.content = f.content.replace(
-          `public void onDisable()`,
-          `pubilc void onDisable()`
-        );
+        const jk = Object.keys(state.files).find((k) => k.endsWith(".java"));
+        if (!jk) return;
+        const f = state.files[jk];
+        f.content = f.content.replace(`public void onDisable()`, `pubilc void onDisable()`);
         if (!f.content.includes("System.out.println")) {
-          f.content = f.content.replace(
-            `onEnable() {`,
-            `onEnable() {\n        System.out.println("Тест замены логгера")`
-          );
+          f.content = f.content.replace(`onEnable() {`, `onEnable() {\n        System.out.println("Тест автозамены")`);
         }
-        openFile(javaKey);
+        closeWikiReader();
+        openFile(jk);
         analyzeAllFiles();
         runBuild();
       });
@@ -1118,44 +1175,28 @@ ${dep}
       sidebarBody.innerHTML = `
         <div class="drop-card" id="pickJarCard">
           <strong>Выбрать .jar плагин с ПК</strong>
-          <span>Реальный разбор классов, plugin.yml и версии Java байткода</span>
+          <span>Реальный разбор классов, plugin.yml, байткода и сканер безопасности</span>
         </div>
         ${
           rep
             ? `
           <div class="clean-card">
-            <h4>${escapeHtml(rep.fileName)}</h4>
+            <h4><span>${escapeHtml(rep.fileName)}</span><span class="frost-badge ${rep.security.safe ? "ok-badge" : "warn-badge"}">${rep.security.safe ? "Чистый" : "Риск"}</span></h4>
             <p>Классов: <strong>${rep.classCount}</strong> • ${escapeHtml(rep.javaLabel)}<br/>Размер: ${(rep.sizeBytes / 1024).toFixed(1)} КБ</p>
           </div>
-          ${rep.classes
-            .slice(0, 35)
-            .map(
-              (c) => `
-              <div class="tree-row" title="${escapeHtml(c.name)}">
-                <span class="tree-icon ico-jar">◈</span>
-                <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name.replace(/\.class$/, "").replace(/\//g, "."))}</span>
-              </div>
-            `
-            )
-            .join("")}
+          ${rep.classes.slice(0, 40).map((c) => `<div class="tree-row"><span class="tree-icon ico-jar">◈</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name.replace(/\.class$/, "").replace(/\//g, "."))}</span></div>`).join("")}
         `
-            : `<p style="color:var(--text-dim);font-size:11.5px;padding:4px;">Нажмите карточку выше, чтобы открыть любой .jar файл с диска.</p>`
+            : `<p style="color:var(--text-dim);font-size:11.5px;padding:4px;">Откройте любой .jar файл для инспекции классов и безопасности.</p>`
         }
       `;
       document.getElementById("pickJarCard").addEventListener("click", openAndInspectRealJar);
     } else if (state.view === "search") {
-      sidebarBody.innerHTML = `
-        <input class="clean-input" id="globalSearchInput" placeholder="Поиск по всем файлам проекта..." />
-        <div id="globalSearchResults"></div>
-      `;
+      sidebarBody.innerHTML = `<input class="clean-input" id="globalSearchInput" placeholder="Поиск по всем файлам проекта..." /><div id="globalSearchResults"></div>`;
       const inp = document.getElementById("globalSearchInput");
       const out = document.getElementById("globalSearchResults");
       inp.addEventListener("input", () => {
         const q = inp.value.trim().toLowerCase();
-        if (!q) {
-          out.innerHTML = "";
-          return;
-        }
+        if (!q) { out.innerHTML = ""; return; }
         const hits = [];
         for (const f of Object.values(state.files)) {
           f.content.split("\n").forEach((ln, idx) => {
@@ -1164,53 +1205,81 @@ ${dep}
         }
         out.innerHTML = hits
           .slice(0, 25)
-          .map(
-            (h) => `
-            <div class="option-row" data-jump-file="${escapeHtml(h.file)}" data-jump-line="${h.line}">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;">${escapeHtml(h.text)}</span>
-              <span class="muted-tag">${escapeHtml(h.name)}:${h.line}</span>
-            </div>
-          `
-          )
+          .map((h) => `<div class="option-row" data-jump-file="${escapeHtml(h.file)}" data-jump-line="${h.line}"><span style="overflow:hidden;text-overflow:ellipsis;max-width:165px;">${escapeHtml(h.text)}</span><span class="muted-tag">${escapeHtml(h.name)}:${h.line}</span></div>`)
           .join("");
       });
     } else if (state.view === "helpers") {
+      const mm = state.mm;
+      const tagStr = `<gradient:${mm.c1}:${mm.c2}>${mm.bold ? "<bold>" : ""}${mm.text}${mm.bold ? "</bold>" : ""}</gradient>`;
       sidebarBody.innerHTML = `
         <div class="clean-card">
-          <h4>Превью MiniMessage градиента</h4>
-          <input class="clean-input" id="mmInput" value="❄ AetherIDE • Aetherdev.pro" />
-          <div id="mmBox" style="margin-top:8px;padding:10px;border-radius:10px;background:#070a11;border:1px solid var(--border);text-align:center;font-family:var(--font-mono);font-weight:600;background-image:linear-gradient(90deg,#e2e8f0,#93c5fd,#5b8def);-webkit-background-clip:text;color:transparent;">
-            ❄ AetherIDE • Aetherdev.pro
+          <h4>▦ Дизайнер GUI-меню Minecraft</h4>
+          <p>Визуальная сетка сундука (27 / 54 слота) с автогенерацией Java-кода.</p>
+          <button class="pill-btn" id="openGuiDesignerSideBtn">Открыть дизайнер GUI</button>
+        </div>
+
+        <div class="clean-card">
+          <h4>✦ Студия MiniMessage & HEX</h4>
+          <input class="clean-input" id="mmTextInput" value="${escapeHtml(mm.text)}" />
+          <div class="mm-controls">
+            <input type="color" class="color-pick" id="mmC1" value="${mm.c1}" title="Начальный цвет" />
+            <input type="color" class="color-pick" id="mmC2" value="${mm.c2}" title="Конечный цвет" />
+            <label style="font-size:11.5px;display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="mmBold" ${mm.bold ? "checked" : ""} /> Жирный
+            </label>
+          </div>
+          <div id="mmPreview" style="padding:10px;border-radius:10px;background:#070a11;border:1px solid var(--border);text-align:center;font-family:var(--font-mono);font-weight:${mm.bold ? 700 : 400};background-image:linear-gradient(90deg,${mm.c1},${mm.c2});-webkit-background-clip:text;color:transparent;">
+            ${escapeHtml(mm.text)}
+          </div>
+          <div class="btn-row">
+            <button class="pill-btn-soft" id="mmCopyBtn">Копировать тег</button>
+            <button class="pill-btn-soft" id="mmInsertJavaBtn">Вставить в Java</button>
           </div>
         </div>
+
         <div class="clean-card">
-          <h4>Быстрая вставка шаблонов</h4>
+          <h4>Быстрые шаблоны файлов</h4>
           <div class="option-row" data-tpl="listener"><span>SettingsListener.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="command"><span>AetherCommand.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="kotlin"><span>PluginModule.kt</span><span class="muted-tag">Kotlin</span></div>
-          <div class="option-row" data-tpl="json"><span>messages.json</span><span class="muted-tag">JSON</span></div>
         </div>
       `;
-      const mmInput = document.getElementById("mmInput");
-      const mmBox = document.getElementById("mmBox");
-      if (mmInput && mmBox) mmInput.addEventListener("input", () => (mmBox.textContent = mmInput.value || " "));
+
+      document.getElementById("openGuiDesignerSideBtn").addEventListener("click", () => {
+        renderGuiGrid();
+        toggleModal("guiDesignerModal", true);
+      });
+
+      const updateMm = () => {
+        state.mm.text = document.getElementById("mmTextInput").value;
+        state.mm.c1 = document.getElementById("mmC1").value;
+        state.mm.c2 = document.getElementById("mmC2").value;
+        state.mm.bold = document.getElementById("mmBold").checked;
+        const p = document.getElementById("mmPreview");
+        p.textContent = state.mm.text || " ";
+        p.style.fontWeight = state.mm.bold ? "700" : "400";
+        p.style.backgroundImage = `linear-gradient(90deg,${state.mm.c1},${state.mm.c2})`;
+      };
+      ["mmTextInput", "mmC1", "mmC2", "mmBold"].forEach((id) => document.getElementById(id).addEventListener("input", updateMm));
+      document.getElementById("mmCopyBtn").addEventListener("click", () => {
+        const cur = `<gradient:${state.mm.c1}:${state.mm.c2}>${state.mm.bold ? "<bold>" : ""}${state.mm.text}${state.mm.bold ? "</bold>" : ""}</gradient>`;
+        navigator.clipboard && navigator.clipboard.writeText(cur);
+        notify("MiniMessage тег скопирован!");
+      });
+      document.getElementById("mmInsertJavaBtn").addEventListener("click", () => {
+        const cur = `<gradient:${state.mm.c1}:${state.mm.c2}>${state.mm.bold ? "<bold>" : ""}${state.mm.text}${state.mm.bold ? "</bold>" : ""}</gradient>`;
+        insertTextAtCursor(`Component msg = MiniMessage.miniMessage().deserialize("${cur}");`);
+      });
     }
   }
 
-  // -------------------- RENDER TABS & EDITOR --------------------
+  // -------------------- RENDER TABS, EDITOR & DOCK --------------------
   function renderTabs() {
     tabsBar.innerHTML = state.openTabs
       .map((id) => {
         const f = state.files[id];
         if (!f) return "";
-        return `
-          <div class="tab-item ${id === state.activeTab ? "active" : ""}" data-tab="${escapeHtml(id)}">
-            <span class="tree-icon ${f.iconClass}">${f.icon}</span>
-            <span>${escapeHtml(f.name)}</span>
-            ${f.dirty ? `<span class="tab-dirty" title="Не сохранено (Ctrl+S)"></span>` : ""}
-            <button class="tab-close" data-close="${escapeHtml(id)}" title="Закрыть">×</button>
-          </div>
-        `;
+        return `<div class="tab-item ${id === state.activeTab && !state.activeWikiArticle ? "active" : ""}" data-tab="${escapeHtml(id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span>${f.dirty ? `<span class="tab-dirty"></span>` : ""}<button class="tab-close" data-close="${escapeHtml(id)}">×</button></div>`;
       })
       .join("");
   }
@@ -1220,10 +1289,8 @@ ${dep}
     if (!file) return;
     statusLang.textContent = langDisplayName(file.lang);
     codeInput.readOnly = Boolean(file.isDecompiled);
-    editorSubbar.classList.toggle("hidden", !file.isDecompiled);
-    if (file.isDecompiled) {
-      editorSubbar.innerHTML = `<span>Режим просмотра архива • <strong>${escapeHtml(file.name)}</strong> (Только чтение)</span>`;
-    }
+    editorSubbar.classList.toggle("hidden", !file.isDecompiled || Boolean(state.activeWikiArticle));
+    if (file.isDecompiled) editorSubbar.innerHTML = `<span>Просмотр архива • <strong>${escapeHtml(file.name)}</strong> (Только чтение)</span>`;
     if (codeInput.value !== file.content) codeInput.value = file.content;
     codeHighlight.innerHTML = highlightCode(file.content, file.lang);
     renderGutterAndMarkers();
@@ -1241,18 +1308,16 @@ ${dep}
       if (d.severity === "error") sevMap[d.line] = "error";
       else if (!sevMap[d.line]) sevMap[d.line] = "warning";
     }
-
-    let gutterHtml = "";
-    let markersHtml = "";
+    let g = "";
+    let m = "";
     for (let i = 1; i <= lineCount; i++) {
-      const sev = sevMap[i];
-      const active = i === state.activeLine;
-      gutterHtml += `<div class="gutter-line ${active ? "active-line" : ""}">${sev === "error" ? `<span class="gutter-dot err"></span>` : sev === "warning" ? `<span class="gutter-dot warn"></span>` : ""}<span>${i}</span></div>`;
-      const cls = ["line-bg", sev === "error" ? "has-err" : sev === "warning" ? "has-warn" : active ? "active" : "", flashLine === i ? "flash-jump" : ""].filter(Boolean).join(" ");
-      markersHtml += `<div class="${cls}"></div>`;
+      const s = sevMap[i];
+      g += `<div class="gutter-line ${i === state.activeLine ? "active-line" : ""}">${s === "error" ? `<span class="gutter-dot err"></span>` : s === "warning" ? `<span class="gutter-dot warn"></span>` : ""}<span>${i}</span></div>`;
+      const cls = ["line-bg", s === "error" ? "has-err" : s === "warning" ? "has-warn" : i === state.activeLine ? "active" : "", flashLine === i ? "flash-jump" : ""].filter(Boolean).join(" ");
+      m += `<div class="${cls}"></div>`;
     }
-    editorGutter.innerHTML = gutterHtml;
-    lineMarkers.innerHTML = markersHtml;
+    editorGutter.innerHTML = g;
+    lineMarkers.innerHTML = m;
   }
 
   function syncScroll() {
@@ -1264,8 +1329,7 @@ ${dep}
 
   function updateCursorPosition() {
     const pos = codeInput.selectionStart || 0;
-    const before = codeInput.value.slice(0, pos);
-    const lines = before.split("\n");
+    const lines = codeInput.value.slice(0, pos).split("\n");
     state.activeLine = lines.length;
     state.activeCol = lines[lines.length - 1].length + 1;
     statusPos.textContent = `Строка ${state.activeLine}, столбец ${state.activeCol}`;
@@ -1273,49 +1337,36 @@ ${dep}
     updateQuickFixBar();
   }
 
-  // -------------------- RENDER BOTTOM DOCK --------------------
   function renderDock() {
     document.querySelectorAll(".dock-tab").forEach((t) => t.classList.toggle("active", t.dataset.dock === state.dockTab));
-
     if (state.dockTab === "terminal") {
       dockBody.innerHTML = state.terminalEntries
         .map((e) => {
-          if (e.type === "err-link") {
-            return `<button class="term-err-link" data-jump-file="${escapeHtml(e.file)}" data-jump-line="${e.line}">${escapeHtml(e.text)}</button>`;
-          }
-          const cls = e.type === "ok" ? "term-ok" : e.type === "info" ? "term-info" : "term-dim";
-          return `<div class="${cls}">${escapeHtml(e.text)}</div>`;
+          if (e.type === "err-link") return `<button class="term-err-link" data-jump-file="${escapeHtml(e.file)}" data-jump-line="${e.line}">${escapeHtml(e.text)}</button>`;
+          return `<div class="${e.type === "ok" ? "term-ok" : e.type === "info" ? "term-info" : "term-dim"}">${escapeHtml(e.text)}</div>`;
         })
         .join("");
     } else if (state.dockTab === "problems") {
       const all = getAllDiagnostics();
-      if (!all.length) {
-        dockBody.innerHTML = `<div class="term-ok">✓ Ошибок и предупреждений не найдено. Код чист!</div>`;
-      } else {
-        dockBody.innerHTML = all
-          .map(
-            (d) => `
-            <div class="problem-item" data-jump-file="${escapeHtml(d.file)}" data-jump-line="${d.line}">
-              <span class="prob-badge ${d.severity}">${d.severity === "error" ? "Ошибка" : "Предупр."}</span>
-              <span>${escapeHtml(d.message)}</span>
-              ${d.fix ? `<button class="prob-fix-btn" data-fix-file="${escapeHtml(d.file)}" data-fix-id="${escapeHtml(d.id)}">⚡ ${escapeHtml(d.fix.title)}</button>` : ""}
-              <span class="prob-loc">${escapeHtml((state.files[d.file] && state.files[d.file].name) || d.file)} : ${d.line}</span>
-            </div>
-          `
-          )
-          .join("");
-      }
-    } else if (state.dockTab === "output") {
+      dockBody.innerHTML = !all.length
+        ? `<div class="term-ok">✓ Ошибок и предупреждений не найдено.</div>`
+        : all
+            .map(
+              (d) => `<div class="problem-item" data-jump-file="${escapeHtml(d.file)}" data-jump-line="${d.line}"><span class="prob-badge ${d.severity}">${d.severity === "error" ? "Ошибка" : "Предупр."}</span><span>${escapeHtml(d.message)}</span>${d.fix ? `<button class="prob-fix-btn" data-fix-file="${escapeHtml(d.file)}" data-fix-id="${escapeHtml(d.id)}">⚡ ${escapeHtml(d.fix.title)}</button>` : ""}<span class="prob-loc">${escapeHtml((state.files[d.file] && state.files[d.file].name) || d.file)} : ${d.line}</span></div>`
+            )
+            .join("");
+    } else {
       dockBody.innerHTML = `
-        <div class="term-info">[AetherIDE] Desktop App v${state.currentVersion} (Electron + Node.js)</div>
-        <div class="term-dim">[AetherIDE] Папка проекта: ${escapeHtml(state.rootDir || "Демо-проект в памяти")}</div>
-        <div class="term-dim">[AetherIDE] Найдено JDK на ПК: ${state.jdks.length}</div>
+        <div class="term-info">[AetherIDE] v${state.currentVersion} • Aetherdev.pro (Windows / Linux / macOS)</div>
+        <div class="term-dim">[AetherIDE] Папка проектов по умолчанию: ${escapeHtml(state.defaultProjectsDir)}</div>
+        <div class="term-dim">[AetherIDE] GitHub: ${state.github.connected ? "@" + state.github.user.login : "не подключён"}</div>
       `;
     }
   }
 
   function openFile(id) {
     if (!state.files[id]) return;
+    closeWikiReader();
     if (!state.openTabs.includes(id)) state.openTabs.push(id);
     state.activeTab = id;
     state.activeLine = 1;
@@ -1354,8 +1405,7 @@ ${dep}
   let selIdx = 0;
 
   function toggleModal(id, show) {
-    const el = document.getElementById(id);
-    el.classList.toggle("hidden", !show);
+    document.getElementById(id).classList.toggle("hidden", !show);
     if (id === "paletteModal" && show) {
       paletteInput.value = "";
       selIdx = 0;
@@ -1368,21 +1418,13 @@ ${dep}
     const s = q.trim().toLowerCase();
     const cmds = [
       ...Object.values(state.files).map((f) => ({ label: f.name, tag: langDisplayName(f.lang), run: () => openFile(f.id) })),
-      ...Wiki.WIKI_ARTICLES.map((a) => ({
-        label: `Wiki: ${a.title}`,
-        tag: a.category,
-        run: () => {
-          state.wikiQuery = a.title;
-          state.wikiCategory = "Все";
-          switchSidebar("wiki");
-        }
-      })),
-      { label: "Создать новый плагин на диске...", tag: "Мастер", run: () => toggleModal("pluginWizardModal", true) },
-      { label: "Открыть папку проекта...", tag: "Диск", run: () => openFolderFromDisk() },
-      { label: "Разобрать .jar плагин с ПК...", tag: "JAR", run: () => openAndInspectRealJar() },
-      { label: "Собрать проект и проверить ошибки", tag: "Сборка", run: () => runBuild() },
-      { label: "Исправить все ошибки в текущем файле", tag: "Quick-Fix", run: () => applyAllFixesInActiveFile() },
-      { label: "Проверить обновления AetherIDE", tag: "Обновление", run: () => checkForUpdates(true) }
+      ...Wiki.WIKI_ARTICLES.map((a) => ({ label: `Wiki: ${a.title}`, tag: a.category, run: () => openWikiArticle(a.id) })),
+      { label: "Создать новый плагин (Program Files\\AetherIDE\\Projects)", tag: "Мастер", run: () => toggleModal("pluginWizardModal", true) },
+      { label: "Открыть дизайнер GUI-меню Minecraft", tag: "GUI", run: () => { renderGuiGrid(); toggleModal("guiDesignerModal", true); } },
+      { label: "Опубликовать плагин на GitHub", tag: "GitHub", run: () => switchSidebar("github") },
+      { label: "Разобрать .jar плагин с ПК", tag: "JAR", run: () => openAndInspectRealJar() },
+      { label: "Исправить все ошибки в файле", tag: "Quick-Fix", run: () => applyAllFixesInActiveFile() },
+      { label: "Собрать проект", tag: "Сборка", run: () => runBuild() }
     ];
     filteredCmds = cmds.filter((c) => c.label.toLowerCase().includes(s) || c.tag.toLowerCase().includes(s));
     selIdx = Math.min(selIdx, Math.max(0, filteredCmds.length - 1));
@@ -1397,18 +1439,11 @@ ${dep}
     const ctx = canvas.getContext("2d");
     let w = (canvas.width = window.innerWidth);
     let h = (canvas.height = window.innerHeight);
-    const flakes = Array.from({ length: 65 }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: Math.random() * 2.1 + 0.7,
-      vy: Math.random() * 0.65 + 0.25,
-      vx: (Math.random() - 0.5) * 0.35,
-      a: Math.random() * 0.45 + 0.2
+    const flakes = Array.from({ length: 70 }, () => ({
+      x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.1 + 0.7,
+      vy: Math.random() * 0.65 + 0.25, vx: (Math.random() - 0.5) * 0.35, a: Math.random() * 0.48 + 0.18
     }));
-    window.addEventListener("resize", () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    });
+    window.addEventListener("resize", () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
     function frame() {
       if (state.winterMode) {
         ctx.clearRect(0, 0, w, h);
@@ -1437,7 +1472,7 @@ ${dep}
       const base = axis === "x" ? target.getBoundingClientRect().width : target.getBoundingClientRect().height;
       const onMove = (ev) => {
         const cur = axis === "x" ? ev.clientX : ev.clientY;
-        const next = Math.max(120, Math.min(460, base + (invert ? start - cur : cur - start)));
+        const next = Math.max(120, Math.min(480, base + (invert ? start - cur : cur - start)));
         if (axis === "x") target.style.width = `${next}px`;
         else target.style.height = `${next}px`;
       };
@@ -1451,7 +1486,7 @@ ${dep}
     });
   }
 
-  // -------------------- EDITOR INPUT WIRING --------------------
+  // -------------------- EVENTS --------------------
   codeInput.addEventListener("input", () => {
     const file = state.files[state.activeTab];
     if (!file || file.isDecompiled) return;
@@ -1462,64 +1497,29 @@ ${dep}
     renderTabs();
     analyzeAllFiles();
     updateCursorPosition();
-    if (file.lang === "java" || file.lang === "kotlin") {
-      openCallPopup(false);
-    }
+    if (file.lang === "java" || file.lang === "kotlin") openCallPopup(false);
   });
-
   codeInput.addEventListener("scroll", syncScroll);
-  codeInput.addEventListener("click", () => {
-    updateCursorPosition();
-    closeCallPopup();
-  });
-  codeInput.addEventListener("keyup", (e) => {
-    if (!["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(e.key)) updateCursorPosition();
-  });
-
+  codeInput.addEventListener("click", () => { updateCursorPosition(); closeCallPopup(); });
+  codeInput.addEventListener("keyup", (e) => { if (!["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(e.key)) updateCursorPosition(); });
   codeInput.addEventListener("keydown", (e) => {
     if (state.callPopup.open) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        state.callPopup.selected = (state.callPopup.selected + 1) % state.callPopup.items.length;
-        renderCallPopup();
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        state.callPopup.selected = (state.callPopup.selected - 1 + state.callPopup.items.length) % state.callPopup.items.length;
-        renderCallPopup();
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        insertCallSelection(state.callPopup.selected);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeCallPopup();
-        return;
-      }
+      if (e.key === "ArrowDown") { e.preventDefault(); state.callPopup.selected = (state.callPopup.selected + 1) % state.callPopup.items.length; renderCallPopup(); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); state.callPopup.selected = (state.callPopup.selected - 1 + state.callPopup.items.length) % state.callPopup.items.length; renderCallPopup(); return; }
+      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); insertCallSelection(state.callPopup.selected); return; }
+      if (e.key === "Escape") { e.preventDefault(); closeCallPopup(); return; }
     }
-
-    if (e.ctrlKey && e.code === "Space") {
-      e.preventDefault();
-      openCallPopup(true);
-      return;
-    }
-
+    if (e.ctrlKey && e.code === "Space") { e.preventDefault(); openCallPopup(true); return; }
     if (e.key === "Tab" && !codeInput.readOnly) {
       e.preventDefault();
       const s = codeInput.selectionStart;
-      const end = codeInput.selectionEnd;
-      const indent = state.files[state.activeTab].lang === "yaml" ? "  " : "    ";
-      codeInput.value = codeInput.value.slice(0, s) + indent + codeInput.value.slice(end);
-      codeInput.selectionStart = codeInput.selectionEnd = s + indent.length;
+      const ind = state.files[state.activeTab].lang === "yaml" ? "  " : "    ";
+      codeInput.value = codeInput.value.slice(0, s) + ind + codeInput.value.slice(codeInput.selectionEnd);
+      codeInput.selectionStart = codeInput.selectionEnd = s + ind.length;
       codeInput.dispatchEvent(new Event("input"));
     }
   });
 
-  // -------------------- CLICK & BUTTON WIRING --------------------
   document.getElementById("winMinBtn").addEventListener("click", () => api && api.window.minimize());
   document.getElementById("winMaxBtn").addEventListener("click", () => api && api.window.maximize());
   document.getElementById("winCloseBtn").addEventListener("click", () => api && api.window.close());
@@ -1532,46 +1532,26 @@ ${dep}
     });
   });
 
-  document.querySelectorAll(".dock-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.dockTab = btn.dataset.dock;
-      renderDock();
-    });
-  });
+  document.querySelectorAll(".dock-tab").forEach((btn) => btn.addEventListener("click", () => { state.dockTab = btn.dataset.dock; renderDock(); }));
 
   const projectMenu = document.getElementById("projectMenu");
-  document.getElementById("projectSwitcherBtn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    projectMenu.classList.toggle("hidden");
-  });
-  document.getElementById("menuNewPluginBtn").addEventListener("click", () => {
-    projectMenu.classList.add("hidden");
-    toggleModal("pluginWizardModal", true);
-  });
-  document.getElementById("menuOpenFolderBtn").addEventListener("click", () => {
-    projectMenu.classList.add("hidden");
-    openFolderFromDisk();
-  });
-  document.getElementById("menuOpenJarBtn").addEventListener("click", () => {
-    projectMenu.classList.add("hidden");
-    openAndInspectRealJar();
-  });
-  document.getElementById("menuSaveAllBtn").addEventListener("click", () => {
-    projectMenu.classList.add("hidden");
-    saveActiveFile();
-  });
+  document.getElementById("projectSwitcherBtn").addEventListener("click", (e) => { e.stopPropagation(); projectMenu.classList.toggle("hidden"); });
+  document.getElementById("menuNewPluginBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); toggleModal("pluginWizardModal", true); });
+  document.getElementById("menuOpenFolderBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); openFolderFromDisk(); });
+  document.getElementById("menuOpenJarBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); openAndInspectRealJar(); });
+  document.getElementById("menuOpenGuiBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); renderGuiGrid(); toggleModal("guiDesignerModal", true); });
+  document.getElementById("menuSaveAllBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); saveActiveFile(); });
 
-  // Plugin Wizard Modal
+  // Plugin Wizard
   document.getElementById("openPluginWizardBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
   document.getElementById("closePluginWizardBtn").addEventListener("click", () => toggleModal("pluginWizardModal", false));
   document.getElementById("cancelPluginWizardBtn").addEventListener("click", () => toggleModal("pluginWizardModal", false));
   document.getElementById("npPickDirBtn").addEventListener("click", async () => {
-    if (!api) return;
-    const picked = await api.fs.pickFolder();
-    if (picked) document.getElementById("npDir").value = picked;
+    const p = api && (await api.fs.pickFolder());
+    if (p) document.getElementById("npDir").value = p;
   });
   document.getElementById("confirmCreatePluginBtn").addEventListener("click", async () => {
-    if (!api) return notify("Создание проекта на диске работает в десктоп-версии");
+    if (!api) return;
     const opts = {
       parentDir: document.getElementById("npDir").value || state.defaultProjectsDir,
       pluginName: document.getElementById("npName").value.trim() || "AeWinterCore",
@@ -1592,42 +1572,59 @@ ${dep}
       const proj = await api.fs.createPlugin(opts);
       toggleModal("pluginWizardModal", false);
       loadDiskProject(proj);
-      state.terminalEntries.push({ type: "ok", text: `✦ Плагин ${opts.pluginName} создан в ${proj.rootDir}` });
+      state.terminalEntries.push({ type: "ok", text: `✦ Плагин ${opts.pluginName} создан: ${proj.rootDir}` });
+      if (proj.fallbackNotice) {
+        state.terminalEntries.push({ type: "dim", text: `ℹ ${proj.fallbackNotice}` });
+        notify(proj.fallbackNotice);
+      }
       renderDock();
     } catch (err) {
       notify(`Ошибка создания плагина: ${err.message}`);
     }
   });
 
-  // Delegated clicks
+  // GUI Designer Events
+  document.getElementById("closeGuiDesignerBtn").addEventListener("click", () => toggleModal("guiDesignerModal", false));
+  document.getElementById("guiSizeSelect").addEventListener("change", (e) => {
+    state.guiDesigner.size = Number(e.target.value) || 27;
+    renderGuiGrid();
+  });
+  document.getElementById("guiClearAllBtn").addEventListener("click", () => {
+    state.guiDesigner.slots = {};
+    renderGuiGrid();
+  });
+  document.getElementById("guiGenerateCodeBtn").addEventListener("click", generateGuiJavaCode);
+
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".project-dropdown-wrap")) projectMenu.classList.add("hidden");
 
-    const fixBtn = e.target.closest("[data-fix-id]");
-    if (fixBtn) {
-      e.stopPropagation();
-      applySingleFix(fixBtn.dataset.fixFile, fixBtn.dataset.fixId);
+    const mcSlot = e.target.closest("[data-mc-slot]");
+    if (mcSlot) {
+      const idx = Number(mcSlot.dataset.mcSlot);
+      const mat = document.getElementById("guiMatSelect").value;
+      if (mat === "CLEAR") delete state.guiDesigner.slots[idx];
+      else state.guiDesigner.slots[idx] = { mat, name: document.getElementById("guiItemNameInput").value.trim() || mat };
+      renderGuiGrid();
       return;
     }
+
+    const openUrl = e.target.closest("[data-open-url]");
+    if (openUrl && api) { api.openExternal(openUrl.dataset.openUrl); return; }
+
+    const openWiki = e.target.closest("[data-open-wiki]");
+    if (openWiki) { openWikiArticle(openWiki.dataset.openWiki); return; }
+
+    const fixBtn = e.target.closest("[data-fix-id]");
+    if (fixBtn) { e.stopPropagation(); applySingleFix(fixBtn.dataset.fixFile, fixBtn.dataset.fixId); return; }
 
     const callIdx = e.target.closest("[data-call-idx]");
-    if (callIdx) {
-      insertCallSelection(Number(callIdx.dataset.callIdx));
-      return;
-    }
+    if (callIdx) { insertCallSelection(Number(callIdx.dataset.callIdx)); return; }
 
     const jumpEl = e.target.closest("[data-jump-file]");
-    if (jumpEl) {
-      jumpToLine(jumpEl.dataset.jumpFile, Number(jumpEl.dataset.jumpLine));
-      return;
-    }
+    if (jumpEl) { jumpToLine(jumpEl.dataset.jumpFile, Number(jumpEl.dataset.jumpLine)); return; }
 
     const closeBtn = e.target.closest("[data-close]");
-    if (closeBtn) {
-      e.stopPropagation();
-      closeTab(closeBtn.dataset.close);
-      return;
-    }
+    if (closeBtn) { e.stopPropagation(); closeTab(closeBtn.dataset.close); return; }
 
     const tabEl = e.target.closest("[data-tab]");
     if (tabEl) { openFile(tabEl.dataset.tab); return; }
@@ -1636,63 +1633,36 @@ ${dep}
     if (openEl) { openFile(openEl.dataset.open); return; }
 
     const jdkEl = e.target.closest("[data-select-jdk]");
-    if (jdkEl) {
-      const f = state.jdks.find((j) => j.id === jdkEl.dataset.selectJdk);
-      if (f) selectJdk(f, true);
-      return;
-    }
+    if (jdkEl) { const f = state.jdks.find((j) => j.id === jdkEl.dataset.selectJdk); if (f) selectJdk(f, true); return; }
 
     const wikiCat = e.target.closest("[data-wiki-cat]");
-    if (wikiCat) {
-      state.wikiCategory = wikiCat.dataset.wikiCat;
-      renderSidebar();
-      return;
-    }
+    if (wikiCat) { state.wikiCategory = wikiCat.dataset.wikiCat; renderSidebar(); return; }
 
     const wikiInsert = e.target.closest("[data-wiki-insert]");
-    if (wikiInsert) {
-      const art = Wiki.WIKI_ARTICLES.find((a) => a.id === wikiInsert.dataset.wikiInsert);
-      if (art) insertTextAtCursor(art.code);
-      return;
-    }
+    if (wikiInsert) { const a = Wiki.WIKI_ARTICLES.find((x) => x.id === wikiInsert.dataset.wikiInsert); if (a) insertTextAtCursor(a.code); return; }
 
     const wikiCopy = e.target.closest("[data-wiki-copy]");
-    if (wikiCopy) {
-      const art = Wiki.WIKI_ARTICLES.find((a) => a.id === wikiCopy.dataset.wikiCopy);
-      if (art && navigator.clipboard) {
-        navigator.clipboard.writeText(art.code);
-        notify("Код из Wiki скопирован в буфер");
-      }
-      return;
-    }
+    if (wikiCopy) { const a = Wiki.WIKI_ARTICLES.find((x) => x.id === wikiCopy.dataset.wikiCopy); if (a && navigator.clipboard) { navigator.clipboard.writeText(a.code); notify("Код скопирован!"); } return; }
 
     const tplEl = e.target.closest("[data-tpl]");
     if (tplEl) {
-      const kind = tplEl.dataset.tpl;
       const g = state.projectConfig.groupId;
       const map = {
         listener: ["SettingsListener.java", `package ${g};\n\nimport org.bukkit.event.EventHandler;\nimport org.bukkit.event.Listener;\nimport org.bukkit.event.player.PlayerJoinEvent;\n\npublic class SettingsListener implements Listener {\n    @EventHandler\n    public void onJoin(PlayerJoinEvent event) {\n        event.getPlayer().sendMessage("Добро пожаловать!");\n    }\n}\n`],
         command: ["AetherCommand.java", `package ${g};\n\nimport org.bukkit.command.Command;\nimport org.bukkit.command.CommandExecutor;\nimport org.bukkit.command.CommandSender;\n\npublic class AetherCommand implements CommandExecutor {\n    @Override\n    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {\n        sender.sendMessage("Aetherdev.pro — команда выполнена!");\n        return true;\n    }\n}\n`],
-        kotlin: ["PluginModule.kt", `package ${g}\n\nclass PluginModule(val name: String) {\n    fun enable() {\n        // Модуль активирован\n    }\n}\n`],
-        json: ["messages.json", `{\n  "studio": "Aetherdev.pro",\n  "winter": true\n}\n`]
+        kotlin: ["PluginModule.kt", `package ${g}\n\nclass PluginModule(val name: String) {\n    fun enable() {}\n}\n`]
       };
-      if (map[kind]) {
-        const [name, content] = map[kind];
-        const meta = fileIconMeta(name);
-        state.files[name] = { id: name, name, content, dirty: true, ...meta };
+      if (map[tplEl.dataset.tpl]) {
+        const [name, content] = map[tplEl.dataset.tpl];
+        state.files[name] = { id: name, name, content, dirty: true, ...fileIconMeta(name) };
         openFile(name);
         analyzeAllFiles();
-        notify(`Создан файл ${name}`);
       }
       return;
     }
 
     const cmdEl = e.target.closest("[data-cmd]");
-    if (cmdEl) {
-      const cmd = filteredCmds[Number(cmdEl.dataset.cmd)];
-      if (cmd) { toggleModal("paletteModal", false); cmd.run(); }
-      return;
-    }
+    if (cmdEl) { const c = filteredCmds[Number(cmdEl.dataset.cmd)]; if (c) { toggleModal("paletteModal", false); c.run(); } return; }
 
     const radBtn = e.target.closest("[data-radius]");
     if (radBtn) {
@@ -1711,38 +1681,26 @@ ${dep}
   document.getElementById("closeSettingsBtn").addEventListener("click", () => toggleModal("settingsModal", false));
   document.getElementById("checkUpdateRailBtn").addEventListener("click", () => checkForUpdates(true));
   document.getElementById("statusVersionBtn").addEventListener("click", () => checkForUpdates(true));
-  document.getElementById("settingsCheckUpdBtn").addEventListener("click", () => {
-    toggleModal("settingsModal", false);
-    checkForUpdates(true);
-  });
-  document.getElementById("updLaterBtn").addEventListener("click", () => {
-    sessionStorage.setItem("aether_upd_later", "1");
+  document.getElementById("statusGhBtn").addEventListener("click", () => switchSidebar("github"));
+  document.getElementById("settingsCheckUpdBtn").addEventListener("click", () => { toggleModal("settingsModal", false); checkForUpdates(true); });
+  document.getElementById("updLaterBtn").addEventListener("click", () => { sessionStorage.setItem("aether_upd_later", "1"); toggleModal("updateModal", false); });
+  document.getElementById("updNowBtn").addEventListener("click", () => {
+    if (state.updateInfo && state.updateInfo.downloadUrl && api) api.openExternal(state.updateInfo.downloadUrl);
     toggleModal("updateModal", false);
-    notify("Напомним об обновлении позже.");
   });
-  document.getElementById("updNowBtn").addEventListener("click", performUpdateInstall);
 
-  const openProblems = () => {
-    dockCard.classList.remove("collapsed");
-    state.dockTab = "problems";
-    renderDock();
-  };
+  const openProblems = () => { dockCard.classList.remove("collapsed"); state.dockTab = "problems"; renderDock(); };
   document.getElementById("topDiagBtn").addEventListener("click", openProblems);
   document.getElementById("statusDiagBtn").addEventListener("click", openProblems);
   document.getElementById("statusJdkBtn").addEventListener("click", () => switchSidebar("builder"));
   document.getElementById("statusReadyBtn").addEventListener("click", () => dockCard.classList.toggle("collapsed"));
   document.getElementById("toggleDockBtn").addEventListener("click", () => dockCard.classList.add("collapsed"));
-  document.getElementById("clearDockBtn").addEventListener("click", () => {
-    state.terminalEntries = [{ type: "dim", text: "Консоль очищена." }];
-    renderDock();
-  });
-
+  document.getElementById("clearDockBtn").addEventListener("click", () => { state.terminalEntries = [{ type: "dim", text: "Консоль очищена." }]; renderDock(); });
   document.getElementById("newFileBtn").addEventListener("click", () => {
     const name = window.prompt("Имя нового файла (например, Helper.java, Data.kt, config.yml):", "NewClass.java");
     if (name && name.trim()) {
       const clean = name.trim();
-      const meta = fileIconMeta(clean);
-      state.files[clean] = { id: clean, name: clean, content: "", dirty: true, ...meta };
+      state.files[clean] = { id: clean, name: clean, content: "", dirty: true, ...fileIconMeta(clean) };
       openFile(clean);
       analyzeAllFiles();
     }
@@ -1753,57 +1711,35 @@ ${dep}
     document.body.classList.toggle("winter-on", state.winterMode);
   });
 
-  ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal"].forEach((id) => {
-    document.getElementById(id).addEventListener("click", (e) => {
-      if (e.target.id === id) toggleModal(id, false);
-    });
+  ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) toggleModal(id, false); });
   });
   paletteInput.addEventListener("input", (e) => renderPalette(e.target.value));
 
   window.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      toggleModal("paletteModal", paletteModal.classList.contains("hidden"));
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      saveActiveFile();
-      return;
-    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleModal("paletteModal", paletteModal.classList.contains("hidden")); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveActiveFile(); return; }
     if (e.key === "Escape") {
       closeCallPopup();
-      ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal"].forEach((id) => toggleModal(id, false));
+      ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal"].forEach((id) => toggleModal(id, false));
       return;
     }
     if (!paletteModal.classList.contains("hidden")) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        selIdx = (selIdx + 1) % Math.max(1, filteredCmds.length);
-        renderPalette(paletteInput.value);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        selIdx = (selIdx - 1 + filteredCmds.length) % Math.max(1, filteredCmds.length);
-        renderPalette(paletteInput.value);
-      } else if (e.key === "Enter" && filteredCmds[selIdx]) {
-        e.preventDefault();
-        const cmd = filteredCmds[selIdx];
-        toggleModal("paletteModal", false);
-        cmd.run();
-      }
+      if (e.key === "ArrowDown") { e.preventDefault(); selIdx = (selIdx + 1) % Math.max(1, filteredCmds.length); renderPalette(paletteInput.value); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); selIdx = (selIdx - 1 + filteredCmds.length) % Math.max(1, filteredCmds.length); renderPalette(paletteInput.value); }
+      else if (e.key === "Enter" && filteredCmds[selIdx]) { e.preventDefault(); toggleModal("paletteModal", false); filteredCmds[selIdx].run(); }
     }
   });
 
-  // Init
   initResizer(document.getElementById("resizerSidebar"), sidebarPanel, "x", false);
   initResizer(document.getElementById("resizerDock"), dockCard, "y", true);
   initSnow();
-
   renderTabs();
   renderEditorContent();
   analyzeAllFiles();
   renderSidebar();
   renderDock();
   loadSystemJdks();
-  setTimeout(() => checkForUpdates(false), 1200);
+  refreshGitHubStatus();
+  setTimeout(() => checkForUpdates(false), 1800);
 })();
