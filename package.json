@@ -1,0 +1,44 @@
+{
+  "name": "aetheride",
+  "version": "0.3.0",
+  "description": "AetherIDE — Winter Edition Desktop IDE for Minecraft & Java plugin development by Aetherdev.pro",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build:exe": "electron-builder --win"
+  },
+  "author": "Aetherdev.pro",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aetherdev-pro/AetherIDE.git"
+  },
+  "aetherUpdate": {
+    "channel": "winter",
+    "repo": "Aetherdev-pro/AetherIDE",
+    "manifestUrl": "https://raw.githubusercontent.com/Aetherdev-pro/AetherIDE/main/updates/latest.json"
+  },
+  "build": {
+    "appId": "pro.aetherdev.aetheride",
+    "productName": "AetherIDE",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "updates/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^41.7.1"
+  }
+}

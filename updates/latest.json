@@ -1,0 +1,13 @@
+{
+  "version": "0.4.0",
+  "tag": "v0.4.0-winter",
+  "releaseDate": "2026-12-02",
+  "channel": "winter",
+  "downloadUrl": "https://github.com/Aetherdev-pro/AetherIDE/releases/tag/v0.4.0-winter",
+  "notes": [
+    "Расширенная Wiki по Paper 1.21, Velocity и Java 25",
+    "Новые автоисправления (Quick-Fix) для YAML, pom.xml и Java",
+    "Ускоренный разбор .jar архивов и чтение байткода",
+    "Улучшенная зимняя тема Aetherdev Frost"
+  ]
+}
