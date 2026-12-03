@@ -101,6 +101,7 @@
   const api = window.aetherAPI || mobileFallbackAPI;
   const Analyzer = window.AetherAnalyzer;
   const Wiki = window.AetherWiki;
+  const Assist = window.AetherAssist;
 
   const INITIAL_FILES = {
     "src/main/java/aether/dev/pro/AeFunSettings.java": {
@@ -239,6 +240,8 @@ pluginManagement {
     activeCol: 1,
     dockTab: "terminal",
     winterMode: true,
+    workMode: localStorage.getItem("aether_work_mode") || "lite",
+    skillLevel: localStorage.getItem("aether_skill_level") || "intermediate",
     isBuilding: false,
     jdks: [],
     selectedJdk: null,
@@ -253,11 +256,11 @@ pluginManagement {
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "❄ AetherIDE v1.1.0 — Winter Edition (Windows / Linux / macOS / Android)" },
+      { type: "info", text: "❄ AetherIDE v1.2.0 — Adaptive Edition (Работа / Лайт / Минимал • Desktop & Android)" },
       { type: "dim", text: "Новые плагины по умолчанию сохраняются в C:\\Program Files\\AetherIDE\\Projects." }
     ],
     updateInfo: null,
-    currentVersion: "1.1.0",
+    currentVersion: "1.2.0",
     callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
@@ -736,7 +739,13 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       .map((it, i) => `<div class="call-item ${i === state.callPopup.selected ? "selected" : ""}" data-call-idx="${i}"><span>${escapeHtml(it.sig)}</span><span class="call-ret">${escapeHtml(it.ret)}</span></div>`)
       .join("");
     const cur = state.callPopup.items[state.callPopup.selected] || state.callPopup.items[0];
-    callPopupDesc.textContent = cur ? cur.desc : "";
+    if (state.skillLevel === "pro") {
+      callPopupDesc.textContent = cur ? `Возвращает: ${cur.ret}` : "";
+    } else if (state.skillLevel === "beginner") {
+      callPopupDesc.textContent = cur ? `🌱 ${cur.desc}  →  Вставит: ${cur.insert}` : "";
+    } else {
+      callPopupDesc.textContent = cur ? cur.desc : "";
+    }
   }
 
   function insertCallSelection(index) {
@@ -1321,12 +1330,25 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         </div>
 
         <div class="clean-card">
+          <h4>⚡ Генератор событий Minecraft</h4>
+          <p>Вставляет готовый обработчик @EventHandler в текущую позицию курсора.</p>
+          ${Assist.MINECRAFT_EVENTS.map(
+            (ev) => `<div class="option-row" data-insert-event="${escapeHtml(ev.id)}"><span>${escapeHtml(ev.label)}</span><span class="muted-tag">+ Код</span></div>`
+          ).join("")}
+        </div>
+
+        <div class="clean-card">
           <h4>Быстрые шаблоны файлов</h4>
           <div class="option-row" data-tpl="listener"><span>SettingsListener.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="command"><span>AetherCommand.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="kotlin"><span>PluginModule.kt</span><span class="muted-tag">Kotlin</span></div>
+          <button class="pill-btn-soft" id="studioOpenGhBtn" style="margin-top:8px;">🚀 GitHub публикация плагина</button>
+          <button class="pill-btn-soft" id="studioNewPluginBtn" style="margin-top:6px;">✦ Мастер нового плагина</button>
         </div>
       `;
+
+      document.getElementById("studioOpenGhBtn").addEventListener("click", () => switchSidebar("github"));
+      document.getElementById("studioNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
 
       document.getElementById("openGuiDesignerSideBtn").addEventListener("click", () => {
         renderGuiGrid();
@@ -1418,6 +1440,98 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     statusPos.textContent = `Строка ${state.activeLine}, столбец ${state.activeCol}`;
     renderGutterAndMarkers();
     updateQuickFixBar();
+    updateLineMentor();
+  }
+
+  const mentorStrip = document.getElementById("mentorStrip");
+  function updateLineMentor() {
+    if (!mentorStrip || !Assist) return;
+    if (state.activeWikiArticle || state.skillLevel === "pro" || state.workMode === "minimal") {
+      mentorStrip.classList.add("hidden");
+      return;
+    }
+    const file = state.files[state.activeTab];
+    if (!file || file.isDecompiled) {
+      mentorStrip.classList.add("hidden");
+      return;
+    }
+    const lineText = (file.content || "").split("\n")[state.activeLine - 1] || "";
+    const hint = Assist.getLineMentor(lineText, state.skillLevel);
+    if (!hint) {
+      mentorStrip.classList.add("hidden");
+      return;
+    }
+    // For intermediate level, show concise one-liner; for beginner, show full mentor note + Wiki link
+    mentorStrip.classList.remove("hidden");
+    mentorStrip.innerHTML = `
+      <div>
+        <strong>${state.skillLevel === "beginner" ? "🌱 Подсказка:" : "⚡ Справка:"} ${escapeHtml(hint.title)}</strong>
+        <span>${escapeHtml(hint.text)}</span>
+      </div>
+      ${hint.wikiId ? `<button class="mentor-wiki-btn" data-open-wiki="${escapeHtml(hint.wikiId)}">📖 Подробнее в Wiki</button>` : ""}
+    `;
+  }
+
+  function applyWorkMode(mode) {
+    const valid = ["work", "lite", "minimal"].includes(mode) ? mode : "lite";
+    state.workMode = valid;
+    try { localStorage.setItem("aether_work_mode", valid); } catch {}
+    document.body.classList.remove("mode-work", "mode-lite", "mode-minimal");
+    document.body.classList.add(`mode-${valid}`);
+
+    // Mode-specific layout & winter effects adaptation
+    if (valid === "work") {
+      state.winterMode = false;
+      document.body.classList.remove("winter-on");
+      document.getElementById("toggleWinterCheck").checked = false;
+    } else if (valid === "lite") {
+      state.winterMode = true;
+      document.body.classList.add("winter-on");
+      document.getElementById("toggleWinterCheck").checked = true;
+    } else if (valid === "minimal") {
+      state.winterMode = false;
+      document.body.classList.remove("winter-on");
+      document.getElementById("toggleWinterCheck").checked = false;
+      sidebarPanel.classList.add("collapsed");
+      dockCard.classList.add("collapsed");
+    }
+
+    document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === valid));
+    document.querySelectorAll("[data-set-mode]").forEach((b) => b.classList.toggle("active", b.dataset.setMode === valid));
+    document.querySelectorAll("[data-quiz-mode]").forEach((b) => b.classList.toggle("active", b.dataset.quizMode === valid));
+    updateLineMentor();
+  }
+
+  function applySkillLevel(level) {
+    const valid = ["beginner", "intermediate", "pro"].includes(level) ? level : "intermediate";
+    state.skillLevel = valid;
+    try { localStorage.setItem("aether_skill_level", valid); } catch {}
+    document.body.classList.remove("skill-beginner", "skill-intermediate", "skill-pro");
+    document.body.classList.add(`skill-${valid}`);
+
+    const labels = { beginner: "🌱 Новичок", intermediate: "⚡ Средний", pro: "🛡 Профи" };
+    const skillEl = document.getElementById("statusSkillText");
+    if (skillEl) skillEl.textContent = labels[valid];
+
+    document.querySelectorAll("[data-set-skill]").forEach((b) => b.classList.toggle("active", b.dataset.setSkill === valid));
+    document.querySelectorAll("[data-quiz-skill]").forEach((b) => b.classList.toggle("active", b.dataset.quizSkill === valid));
+    updateLineMentor();
+  }
+
+  function formatActiveFile() {
+    const file = state.files[state.activeTab];
+    if (!file || file.isDecompiled || !Assist) return;
+    const formatted = Assist.formatCode(file.content, file.lang);
+    if (formatted === file.content) {
+      notify("Код уже аккуратно отформатирован!");
+      return;
+    }
+    file.content = formatted;
+    file.dirty = true;
+    renderEditorContent();
+    analyzeAllFiles();
+    renderTabs();
+    notify(`{} Код в ${file.name} отформатирован`);
   }
 
   function renderDock() {
@@ -1580,7 +1694,9 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     renderTabs();
     analyzeAllFiles();
     updateCursorPosition();
-    if (file.lang === "java" || file.lang === "kotlin") openCallPopup(false);
+    if (file.lang === "java" || file.lang === "kotlin") {
+      if (state.skillLevel !== "pro") openCallPopup(false);
+    }
   });
   codeInput.addEventListener("scroll", syncScroll);
   codeInput.addEventListener("click", () => { updateCursorPosition(); closeCallPopup(); });
@@ -1715,6 +1831,44 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     const openEl = e.target.closest("[data-open]");
     if (openEl) { openFile(openEl.dataset.open); return; }
 
+    const evEl = e.target.closest("[data-insert-event]");
+    if (evEl && Assist) {
+      const ev = Assist.MINECRAFT_EVENTS.find((x) => x.id === evEl.dataset.insertEvent);
+      if (ev) {
+        sidebarPanel.classList.remove("mobile-open");
+        insertTextAtCursor(ev.code);
+      }
+      return;
+    }
+
+    const modeBtn = e.target.closest("[data-mode], [data-set-mode]");
+    if (modeBtn) {
+      const m = modeBtn.dataset.mode || modeBtn.dataset.setMode;
+      applyWorkMode(m);
+      const names = { work: "Работа (фокус)", lite: "Лайт (зимний)", minimal: "Минимал (Zen)" };
+      notify(`Режим: ${names[m] || m}`);
+      return;
+    }
+
+    const skillBtn = e.target.closest("[data-set-skill]");
+    if (skillBtn) {
+      applySkillLevel(skillBtn.dataset.setSkill);
+      notify("Уровень помощи по Java обновлён");
+      return;
+    }
+
+    const qSkill = e.target.closest("[data-quiz-skill]");
+    if (qSkill) {
+      document.querySelectorAll("[data-quiz-skill]").forEach((b) => b.classList.toggle("active", b === qSkill));
+      return;
+    }
+
+    const qMode = e.target.closest("[data-quiz-mode]");
+    if (qMode) {
+      document.querySelectorAll("[data-quiz-mode]").forEach((b) => b.classList.toggle("active", b === qMode));
+      return;
+    }
+
     const jdkEl = e.target.closest("[data-select-jdk]");
     if (jdkEl) { const f = state.jdks.find((j) => j.id === jdkEl.dataset.selectJdk); if (f) selectJdk(f, true); return; }
 
@@ -1755,15 +1909,25 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     }
   });
 
-  document.getElementById("buildBtn").addEventListener("click", runBuild);
+  document.getElementById("buildBtn").addEventListener("click", () => {
+    if (window.innerWidth <= 900) dockCard.classList.add("mobile-open");
+    runBuild();
+  });
   document.getElementById("fixAllFileBtn").addEventListener("click", applyAllFixesInActiveFile);
+  document.getElementById("formatCodeBtn").addEventListener("click", formatActiveFile);
+  document.getElementById("mobileFormatBtn").addEventListener("click", formatActiveFile);
+  document.getElementById("mobileCallBtn").addEventListener("click", () => openCallPopup(true));
   document.getElementById("openCallHelpBtn").addEventListener("click", () => openCallPopup(true));
   document.getElementById("openFolderSmallBtn").addEventListener("click", openFolderFromDisk);
   document.getElementById("openPaletteBtn").addEventListener("click", () => toggleModal("paletteModal", true));
   document.getElementById("openSettingsBtn").addEventListener("click", () => toggleModal("settingsModal", true));
+  document.getElementById("mobileSettingsBtn").addEventListener("click", () => toggleModal("settingsModal", true));
   document.getElementById("closeSettingsBtn").addEventListener("click", () => toggleModal("settingsModal", false));
   document.getElementById("checkUpdateRailBtn").addEventListener("click", () => checkForUpdates(true));
   document.getElementById("statusVersionBtn").addEventListener("click", () => checkForUpdates(true));
+  document.getElementById("statusSkillBtn").addEventListener("click", () => toggleModal("onboardingModal", true));
+  document.getElementById("menuOpenQuizBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); toggleModal("onboardingModal", true); });
+  document.getElementById("reopenQuizBtn").addEventListener("click", () => { toggleModal("settingsModal", false); toggleModal("onboardingModal", true); });
   document.getElementById("statusGhBtn").addEventListener("click", () => switchSidebar("github"));
   document.getElementById("settingsCheckUpdBtn").addEventListener("click", () => { toggleModal("settingsModal", false); checkForUpdates(true); });
   document.getElementById("updLaterBtn").addEventListener("click", () => { sessionStorage.setItem("aether_upd_later", "1"); toggleModal("updateModal", false); });
@@ -1772,12 +1936,69 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     toggleModal("updateModal", false);
   });
 
-  const openProblems = () => { dockCard.classList.remove("collapsed"); state.dockTab = "problems"; renderDock(); };
+  // Onboarding Quiz Finish / Skip
+  document.getElementById("finishQuizBtn").addEventListener("click", () => {
+    const activeSkill = document.querySelector("[data-quiz-skill].active");
+    const activeMode = document.querySelector("[data-quiz-mode].active");
+    if (activeSkill) applySkillLevel(activeSkill.dataset.quizSkill);
+    if (activeMode) applyWorkMode(activeMode.dataset.quizMode);
+    try { localStorage.setItem("aether_onboarded", "1"); } catch {}
+    toggleModal("onboardingModal", false);
+    notify("Настройки помощи и режима применены!");
+  });
+  document.getElementById("skipQuizBtn").addEventListener("click", () => {
+    try { localStorage.setItem("aether_onboarded", "1"); } catch {}
+    toggleModal("onboardingModal", false);
+  });
+
+  // Inline Find & Replace (Ctrl+H)
+  const findBar = document.getElementById("findBar");
+  const findQueryInput = document.getElementById("findQueryInput");
+  const replaceQueryInput = document.getElementById("replaceQueryInput");
+  document.getElementById("toggleFindBarBtn").addEventListener("click", () => {
+    findBar.classList.toggle("hidden");
+    if (!findBar.classList.contains("hidden")) findQueryInput.focus();
+  });
+  document.getElementById("closeFindBarBtn").addEventListener("click", () => findBar.classList.add("hidden"));
+  document.getElementById("doReplaceOneBtn").addEventListener("click", () => {
+    const q = findQueryInput.value;
+    const f = state.files[state.activeTab];
+    if (!q || !f || f.isDecompiled) return;
+    if (!f.content.includes(q)) return notify("Совпадений не найдено");
+    f.content = f.content.replace(q, replaceQueryInput.value);
+    f.dirty = true;
+    renderEditorContent();
+    analyzeAllFiles();
+    notify("Выполнена 1 замена");
+  });
+  document.getElementById("doReplaceAllBtn").addEventListener("click", () => {
+    const q = findQueryInput.value;
+    const f = state.files[state.activeTab];
+    if (!q || !f || f.isDecompiled) return;
+    const parts = f.content.split(q);
+    if (parts.length <= 1) return notify("Совпадений не найдено");
+    f.content = parts.join(replaceQueryInput.value);
+    f.dirty = true;
+    renderEditorContent();
+    analyzeAllFiles();
+    notify(`Заменено совпадений: ${parts.length - 1}`);
+  });
+
+  const openProblems = () => {
+    dockCard.classList.remove("collapsed");
+    if (window.innerWidth <= 900) dockCard.classList.add("mobile-open");
+    state.dockTab = "problems";
+    renderDock();
+  };
   document.getElementById("topDiagBtn").addEventListener("click", openProblems);
   document.getElementById("statusDiagBtn").addEventListener("click", openProblems);
   document.getElementById("statusJdkBtn").addEventListener("click", () => switchSidebar("builder"));
   document.getElementById("statusReadyBtn").addEventListener("click", () => dockCard.classList.toggle("collapsed"));
-  document.getElementById("toggleDockBtn").addEventListener("click", () => dockCard.classList.add("collapsed"));
+  document.getElementById("toggleDockBtn").addEventListener("click", () => {
+    dockCard.classList.add("collapsed");
+    dockCard.classList.remove("mobile-open");
+    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "code"));
+  });
   document.getElementById("clearDockBtn").addEventListener("click", () => { state.terminalEntries = [{ type: "dim", text: "Консоль очищена." }]; renderDock(); });
   document.getElementById("newFileBtn").addEventListener("click", () => {
     const name = window.prompt("Имя нового файла (например, Helper.java, Data.kt, config.yml):", "NewClass.java");
@@ -1794,7 +2015,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     document.body.classList.toggle("winter-on", state.winterMode);
   });
 
-  ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal"].forEach((id) => {
+  ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal", "onboardingModal"].forEach((id) => {
     document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) toggleModal(id, false); });
   });
   paletteInput.addEventListener("input", (e) => renderPalette(e.target.value));
@@ -1802,9 +2023,12 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleModal("paletteModal", paletteModal.classList.contains("hidden")); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveActiveFile(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h") { e.preventDefault(); findBar.classList.toggle("hidden"); if (!findBar.classList.contains("hidden")) findQueryInput.focus(); return; }
+    if (e.altKey && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); formatActiveFile(); return; }
     if (e.key === "Escape") {
       closeCallPopup();
-      ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal"].forEach((id) => toggleModal(id, false));
+      findBar.classList.add("hidden");
+      ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal", "onboardingModal"].forEach((id) => toggleModal(id, false));
       return;
     }
     if (!paletteModal.classList.contains("hidden")) {
@@ -1843,14 +2067,41 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     codeInput.dispatchEvent(new Event("input"));
   });
 
-  // Mobile Bottom Navigation
+  // Mobile Bottom Navigation + File Pill + Close Drawer
+  const mobileFilePill = document.getElementById("mobileFilePill");
+  const mobileActiveFileName = document.getElementById("mobileActiveFileName");
+  const mobileCloseDrawerBtn = document.getElementById("mobileCloseDrawerBtn");
+
+  const closeMobileSheets = () => {
+    sidebarPanel.classList.remove("mobile-open");
+    dockCard.classList.remove("mobile-open");
+    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "code"));
+  };
+
+  mobileFilePill.addEventListener("click", () => {
+    dockCard.classList.remove("mobile-open");
+    state.view = "explorer";
+    sidebarPanel.classList.remove("collapsed");
+    sidebarPanel.classList.add("mobile-open");
+    renderSidebar();
+    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "explorer"));
+  });
+
+  mobileCloseDrawerBtn.addEventListener("click", closeMobileSheets);
+
   document.querySelectorAll("[data-mnav]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.mnav;
       document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b === btn));
       if (target === "code") {
+        closeMobileSheets();
+      } else if (target === "console") {
         sidebarPanel.classList.remove("mobile-open");
+        dockCard.classList.remove("collapsed");
+        dockCard.classList.toggle("mobile-open");
+        renderDock();
       } else {
+        dockCard.classList.remove("mobile-open");
         state.view = target;
         sidebarPanel.classList.remove("collapsed");
         sidebarPanel.classList.add("mobile-open");
@@ -1862,15 +2113,17 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   // Auto-save mobile edits & close mobile drawer on file/wiki open
   const origOpenFile = openFile;
   openFile = function (id) {
-    sidebarPanel.classList.remove("mobile-open");
-    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "code"));
+    closeMobileSheets();
     origOpenFile(id);
+    const f = state.files[state.activeTab];
+    if (f && mobileActiveFileName) mobileActiveFileName.textContent = f.name;
+    updateLineMentor();
   };
   const origOpenWiki = openWikiArticle;
   openWikiArticle = function (id) {
-    sidebarPanel.classList.remove("mobile-open");
-    document.querySelectorAll("[data-mnav]").forEach((b) => b.classList.toggle("active", b.dataset.mnav === "code"));
+    closeMobileSheets();
     origOpenWiki(id);
+    if (mobileActiveFileName && state.activeWikiArticle) mobileActiveFileName.textContent = "Wiki";
   };
 
   codeInput.addEventListener("input", () => {
@@ -1882,6 +2135,8 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   initResizer(document.getElementById("resizerSidebar"), sidebarPanel, "x", false);
   initResizer(document.getElementById("resizerDock"), dockCard, "y", true);
   initSnow();
+  applyWorkMode(state.workMode);
+  applySkillLevel(state.skillLevel);
   renderTabs();
   renderEditorContent();
   analyzeAllFiles();
@@ -1889,5 +2144,11 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   renderDock();
   loadSystemJdks();
   refreshGitHubStatus();
-  setTimeout(() => checkForUpdates(false), 1800);
+  updateLineMentor();
+
+  // Show first-launch mini onboarding quiz if not completed yet
+  if (!localStorage.getItem("aether_onboarded")) {
+    setTimeout(() => toggleModal("onboardingModal", true), 380);
+  }
+  setTimeout(() => checkForUpdates(false), 2400);
 })();

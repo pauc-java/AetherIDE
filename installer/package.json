@@ -1,6 +1,6 @@
 {
   "name": "aetheride-installer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Custom Winter Installer for AetherIDE by Aetherdev.pro",
   "main": "main.js",
   "author": "Aetherdev.pro <support@aetherdev.pro>",
