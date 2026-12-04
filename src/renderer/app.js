@@ -1,15 +1,13 @@
 /* ============================================================
-   AetherIDE v1.0.0 — Winter Desktop Edition Renderer (Aetherdev.pro)
+   AetherIDE v2.0.0 — Studio Edition Renderer (Aetherdev.pro)
    Full Feature Set:
-    - Real Desktop FS + Plugin Creator (C:\Program Files\AetherIDE\Projects)
-    - GitHub Account Connection & 1-Click Plugin Repo Publisher
-    - Illustrated Minecraft & Java Wiki Reader
-    - Visual Minecraft Inventory GUI Designer (27/54 slots)
-    - MiniMessage Gradient Studio
-    - Live Code Analyzer + 1-Click Quick-Fixes
-    - Context Function Call Helper (Ctrl+Space / ".")
-    - Real JDK Auto-Detection + javac Build + JAR Security Inspector
-    - Live GitHub Releases Auto-Updater
+    - Plugin & Class Renamer (Project-wide + .java/.kt file rename)
+    - Plugin Antivirus / Malware Scanner (Force-OP, RCE, Webhooks, Infection)
+    - Real .jar / .class Decompiler (CFR 0.152 + JDK javap)
+    - Local Minecraft Server & /plugins Manager + Live Console
+    - AetherWave ("Моя Волна") Zero-Registration Built-in Music Player
+    - Animated Aetherdev.pro Promo Banner + Code Minimap + Breadcrumbs
+    - Real Desktop FS + Plugin Creator + GitHub Publisher + Illustrated Wiki
    ============================================================ */
 
 (function () {
@@ -65,7 +63,6 @@
         return { logs: ["> AetherBuild Mobile: проверка анализатором кода (Java/YAML/XML/Gradle)"], errors: [] };
       }
     },
-    jar: { async pickAndInspect() { notify("Разбор бинарных .jar доступен на ПК (Windows/Linux/macOS)"); return null; } },
     github: {
       async status() {
         const tok = localStorage.getItem("aether_gh_token");
@@ -94,7 +91,52 @@
       },
       async push() { return { pushed: true, message: "Сохранено в мобильной сессии" }; }
     },
-    update: { async check() { return { currentVersion: "1.1.0", latestVersion: "1.1.0", updateAvailable: false }; } },
+    rename: {
+      async preview({ files, oldName, newName, matchCase, wholeWord }) {
+        const from = String(oldName || "").trim();
+        const to = String(newName || "").trim();
+        if (!from || !to || from === to) return { totalMatches: 0, affectedFiles: [], renamedFiles: [] };
+        const esc = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(wholeWord ? `\\b${esc}\\b` : esc, matchCase ? "g" : "gi");
+        let totalMatches = 0;
+        const affectedFiles = [];
+        const renamedFiles = [];
+        for (const [id, content] of Object.entries(files || {})) {
+          const cnt = (String(content).match(re) || []).length;
+          if (cnt) { totalMatches += cnt; affectedFiles.push({ file: id, matches: cnt }); }
+          if (id.endsWith(`${from}.java`) || id.endsWith(`${from}.kt`)) renamedFiles.push({ from: id, to: id.replace(from, to) });
+        }
+        return { totalMatches, affectedFiles, renamedFiles };
+      },
+      async applyDisk() { throw new Error("Переименование на диске доступно на ПК"); }
+    },
+    jar: {
+      async pickAndInspect() { notify("Декомпиляция .jar доступна на ПК (Windows/Linux/macOS)"); return null; },
+      async scanFile() { notify("Проверка .jar доступна на ПК, проверьте текущий проект ниже!"); return null; },
+      async scanProject(filesMap) {
+        const findings = [];
+        const rules = [
+          { id: "force-op", severity: "critical", weight: 35, title: "Подозрение на Force-OP", re: /setOp\s*\(\s*true\s*\)/i, desc: "Найдена принудительная выдача OP." },
+          { id: "rce", severity: "critical", weight: 40, title: "Запуск команд ОС (RCE)", re: /Runtime\.getRuntime\(\)\.exec|ProcessBuilder/i, desc: "Опасный запуск системных процессов." },
+          { id: "webhook", severity: "high", weight: 28, title: "Discord / Telegram Webhook", re: /discord(?:app)?\.com\/api\/webhooks|api\.telegram\.org\/bot/i, desc: "Найдена ссылка вебхука." }
+        ];
+        for (const [id, content] of Object.entries(filesMap || {})) {
+          for (const r of rules) {
+            if (r.re.test(String(content))) findings.push({ ruleId: r.id, severity: r.severity, weight: r.weight, title: r.title, desc: r.desc, location: id });
+          }
+        }
+        const riskScore = Math.min(100, findings.reduce((a, b) => a + b.weight, 0));
+        return { targetName: "Текущий проект", scannedFiles: Object.keys(filesMap || {}).length, totalClasses: 0, riskScore, verdict: riskScore >= 40 ? "ОПАСНО (угроза)" : riskScore >= 15 ? "ПОДОЗРИТЕЛЬНО" : "БЕЗОПАСЕН", status: riskScore >= 40 ? "danger" : riskScore >= 15 ? "warn" : "safe", findings };
+      },
+      async decompileClass() { throw new Error("Декомпиляция доступна на ПК"); },
+      async downloadCfr() { throw new Error("Загрузка CFR доступна на ПК"); }
+    },
+    server: {
+      async pickAndInspect() { notify("Менеджер локального сервера доступен на ПК (Windows/Linux/macOS)"); return null; },
+      onLog() {}, onExit() {}
+    },
+    music: { async pickTracks() { return []; } },
+    update: { async check() { return { currentVersion: "2.0.0", latestVersion: "2.0.0", updateAvailable: false }; } },
     openExternal(url) { window.open(url, "_blank"); }
   };
 
@@ -102,6 +144,7 @@
   const Analyzer = window.AetherAnalyzer;
   const Wiki = window.AetherWiki;
   const Assist = window.AetherAssist;
+  const Wave = window.AetherWave;
 
   const INITIAL_FILES = {
     "src/main/java/aether/dev/pro/AeFunSettings.java": {
@@ -246,6 +289,13 @@ pluginManagement {
     jdks: [],
     selectedJdk: null,
     jarReport: null,
+    virusReport: null,
+    serverInfo: null,
+    serverRunning: false,
+    hasCfr: false,
+    fontSize: 13.3,
+    showMinimap: true,
+    autoCloseBrackets: true,
     wikiQuery: "",
     wikiCategory: "Все",
     activeWikiArticle: null,
@@ -256,11 +306,11 @@ pluginManagement {
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "❄ AetherIDE v1.2.0 — Adaptive Edition (Работа / Лайт / Минимал • Desktop & Android)" },
-      { type: "dim", text: "Новые плагины по умолчанию сохраняются в C:\\Program Files\\AetherIDE\\Projects." }
+      { type: "info", text: "❄ AetherIDE v2.0.0 — Studio Edition (Ренеймер • Антивирус • Декомпилятор • Сервер • AetherWave)" },
+      { type: "dim", text: "Официальная студия: https://aetherdev.pro • Репозиторий: pauc-java/AetherIDE" }
     ],
     updateInfo: null,
-    currentVersion: "1.2.0",
+    currentVersion: "2.0.0",
     callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
@@ -786,8 +836,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       state.files[rel] = { id: rel, name: f.name, relPath: rel, fullPath: f.fullPath, content: f.content, dirty: false, ...meta };
     }
     document.getElementById("activeProjectName").textContent = state.projectName;
-    statusDiskPath.textContent = state.rootDir;
-    statusDiskPath.title = state.rootDir;
+    if (statusDiskPath) { statusDiskPath.textContent = state.rootDir; statusDiskPath.title = state.rootDir; }
 
     const allIds = Object.keys(state.files);
     const javaFirst = allIds.find((k) => k.endsWith(".java")) || allIds[0];
@@ -822,23 +871,39 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     if (proj) loadDiskProject(proj);
   }
 
+  async function pickAndOpenServerFolder() {
+    if (!api || !api.server) return;
+    try {
+      const info = await api.server.pickAndInspect();
+      if (!info) return;
+      state.serverInfo = info;
+      state.serverRunning = Boolean(info.running);
+      switchSidebar("server");
+      notify(`Подключён сервер: ${info.serverName} (плагинов: ${info.pluginsCount})`);
+    } catch (err) {
+      notify(`Ошибка папки сервера: ${err.message}`);
+    }
+  }
+
   async function openAndInspectRealJar() {
     if (!api) return;
     try {
       const rep = await api.jar.pickAndInspect();
       if (!rep) return;
       state.jarReport = rep;
-      switchSidebar("analyzer");
+      if (rep.scan) state.virusReport = rep.scan;
+      if (typeof rep.hasCfr === "boolean") state.hasCfr = rep.hasCfr;
+      switchSidebar("security");
       closeWikiReader();
 
       const reportId = `JAR:${rep.fileName}`;
-      const secText = rep.security.safe ? "Безопасность: ЧИСТО" : `Внимание: ${rep.security.warnings.join(" | ")}`;
+      const secText = rep.scan ? `${rep.scan.verdict} (риск ${rep.scan.riskScore}/100)` : "Проверено";
       const manifestText = rep.pluginYml || rep.paperYml || rep.manifest || "// plugin.yml не найден в JAR";
-      const header = `# Разбор JAR: ${rep.fileName}\n# Размер: ${(rep.sizeBytes / 1024).toFixed(1)} КБ | Классов: ${rep.classCount} | ${rep.javaLabel}\n# ${secText}\n\n`;
+      const header = `# Разбор JAR: ${rep.fileName}\n# Размер: ${(rep.sizeBytes / 1024).toFixed(1)} КБ | Классов: ${rep.classCount} | ${rep.javaLabel}\n# Антивирус: ${secText}\n\n`;
 
       state.files[reportId] = { id: reportId, name: `${rep.fileName} [JAR]`, lang: "yaml", icon: "◈", iconClass: "ico-jar", isDecompiled: true, content: header + manifestText };
       openFile(reportId);
-      notify(`Разобран ${rep.fileName} (${rep.classCount} классов, ${rep.javaLabel})`);
+      notify(`Разобран ${rep.fileName} (${rep.classCount} классов • ${secText})`);
     } catch (err) {
       notify(`Ошибка разбора JAR: ${err.message}`);
     }
@@ -849,6 +914,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     if (!api) return;
     const data = await api.system.getJdks();
     state.jdks = data.jdks || [];
+    state.hasCfr = Boolean(data.hasCfr);
     state.defaultProjectsDir = data.defaultProjectsDir || state.defaultProjectsDir;
     document.getElementById("npDir").value = state.defaultProjectsDir;
     if (state.jdks.length > 0) {
@@ -969,7 +1035,8 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       document.getElementById("updCurrentVer").textContent = `v${info.currentVersion}`;
       document.getElementById("updLatestVer").textContent = info.tag || `v${info.latestVersion}`;
       document.getElementById("updNotesList").innerHTML = (info.notes || []).map((n) => `<li>${escapeHtml(n)}</li>`).join("");
-      document.getElementById("updProgressWrap").classList.add("hidden");
+      const pw = document.getElementById("updProgressWrap");
+      if (pw) pw.classList.add("hidden");
       document.getElementById("updActions").classList.remove("hidden");
       toggleModal("updateModal", true);
     } else if (forceOpen) {
@@ -1004,11 +1071,13 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     document.querySelectorAll(".rail-item[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
     const titles = {
       explorer: "EXPLORER",
-      search: "ПОИСК",
+      rename: "РЕНЕЙМЕР & ПОИСК",
+      security: "АНТИВИРУС & JAR",
+      server: "MINECRAFT СЕРВЕР",
       builder: "СБОРКА & JDK",
       wiki: "MINECRAFT WIKI",
+      music: "AETHERWAVE МУЗЫКА",
       github: "GITHUB STUDIO",
-      analyzer: "РАЗБОР JAR",
       helpers: "УТИЛИТЫ & GUI"
     };
     sidebarTitle.textContent = titles[state.view] || "EXPLORER";
@@ -1262,28 +1331,106 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         analyzeAllFiles();
         runBuild();
       });
-    } else if (state.view === "analyzer") {
-      const rep = state.jarReport;
+    } else if (state.view === "rename") {
       sidebarBody.innerHTML = `
-        <div class="drop-card" id="pickJarCard">
-          <strong>Выбрать .jar плагин с ПК</strong>
-          <span>Реальный разбор классов, plugin.yml, байткода и сканер безопасности</span>
-        </div>
-        ${
-          rep
-            ? `
-          <div class="clean-card">
-            <h4><span>${escapeHtml(rep.fileName)}</span><span class="frost-badge ${rep.security.safe ? "ok-badge" : "warn-badge"}">${rep.security.safe ? "Чистый" : "Риск"}</span></h4>
-            <p>Классов: <strong>${rep.classCount}</strong> • ${escapeHtml(rep.javaLabel)}<br/>Размер: ${(rep.sizeBytes / 1024).toFixed(1)} КБ</p>
+        <div class="clean-card">
+          <h4>⇄ Ренеймер плагина и классов</h4>
+          <p>Заменяет название плагина, класса или пакета во всех файлах проекта и переименовывает .java/.kt файлы.</p>
+          <label class="field-label">Старое название (например, AeFunSettings)</label>
+          <input class="clean-input" id="rnOldInput" value="${escapeHtml(state.projectName)}" />
+          <label class="field-label">Новое название</label>
+          <input class="clean-input" id="rnNewInput" placeholder="MySuperPlugin" />
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:11.5px;color:var(--text-soft);">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnFilesCheck" checked /> Переименовать файлы .java / .kt</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnCaseCheck" checked /> Учитывать регистр</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnWordCheck" /> Только целое слово</label>
           </div>
-          ${rep.classes.slice(0, 40).map((c) => `<div class="tree-row"><span class="tree-icon ico-jar">◈</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name.replace(/\.class$/, "").replace(/\//g, "."))}</span></div>`).join("")}
-        `
-            : `<p style="color:var(--text-dim);font-size:11.5px;padding:4px;">Откройте любой .jar файл для инспекции классов и безопасности.</p>`
-        }
+          <div id="rnPreviewBox" style="margin-top:8px;font-size:11.5px;color:var(--accent-bright);"></div>
+          <button class="pill-btn" id="rnApplyBtn">⚡ Переименовать во всём проекте</button>
+        </div>
+
+        <div class="clean-card">
+          <h4>🔍 Поиск по проекту</h4>
+          <input class="clean-input" id="globalSearchInput" placeholder="Найти текст во всех файлах..." />
+          <div id="globalSearchResults"></div>
+        </div>
       `;
-      document.getElementById("pickJarCard").addEventListener("click", openAndInspectRealJar);
-    } else if (state.view === "search") {
-      sidebarBody.innerHTML = `<input class="clean-input" id="globalSearchInput" placeholder="Поиск по всем файлам проекта..." /><div id="globalSearchResults"></div>`;
+
+      const oldInp = document.getElementById("rnOldInput");
+      const newInp = document.getElementById("rnNewInput");
+      const previewBox = document.getElementById("rnPreviewBox");
+      const updatePreview = async () => {
+        const filesMap = {};
+        for (const f of Object.values(state.files)) if (!f.isDecompiled) filesMap[f.id] = f.content;
+        const p = await api.rename.preview({
+          files: filesMap,
+          oldName: oldInp.value,
+          newName: newInp.value,
+          matchCase: document.getElementById("rnCaseCheck").checked,
+          wholeWord: document.getElementById("rnWordCheck").checked
+        });
+        previewBox.textContent = p.totalMatches
+          ? `Найдено: ${p.totalMatches} совп. в ${p.affectedFiles.length} файл. (переим. файлов: ${p.renamedFiles.length})`
+          : oldInp.value && newInp.value ? "Совпадений не найдено" : "";
+      };
+      ["rnOldInput", "rnNewInput", "rnCaseCheck", "rnWordCheck"].forEach((id) =>
+        document.getElementById(id).addEventListener("input", updatePreview)
+      );
+
+      document.getElementById("rnApplyBtn").addEventListener("click", async () => {
+        const oldName = oldInp.value.trim();
+        const newName = newInp.value.trim();
+        const renameFiles = document.getElementById("rnFilesCheck").checked;
+        const matchCase = document.getElementById("rnCaseCheck").checked;
+        const wholeWord = document.getElementById("rnWordCheck").checked;
+        if (!oldName || !newName || oldName === newName) return notify("Введите старое и новое название!");
+
+        if (api.isDesktop && state.rootDir) {
+          try {
+            const res = await api.rename.applyDisk({ rootDir: state.rootDir, oldName, newName, renameFiles, matchCase, wholeWord });
+            if (res.project) loadDiskProject(res.project);
+            notify(`⇄ Заменено ${res.replacedOccurrences} совп. в ${res.updatedFilesCount} файлах!`);
+            state.terminalEntries.push({ type: "ok", text: `⇄ Ренеймер: "${oldName}" → "${newName}" (${res.replacedOccurrences} замен)` });
+            renderDock();
+          } catch (err) {
+            notify(`Ошибка ренеймера: ${err.message}`);
+          }
+        } else {
+          // In-memory / Android rename
+          const esc = oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const re = new RegExp(wholeWord ? `\\b${esc}\\b` : esc, matchCase ? "g" : "gi");
+          let total = 0;
+          const nextFiles = {};
+          const nextTabs = [];
+          for (const [id, f] of Object.entries(state.files)) {
+            if (f.isDecompiled) { nextFiles[id] = f; continue; }
+            const cnt = (f.content.match(re) || []).length;
+            total += cnt;
+            const updatedContent = f.content.replace(re, newName);
+            let newId = id;
+            let newFileName = f.name;
+            if (renameFiles && (f.name === `${oldName}.java` || f.name === `${oldName}.kt`)) {
+              newFileName = f.name.replace(oldName, newName);
+              newId = id.slice(0, id.length - f.name.length) + newFileName;
+            }
+            nextFiles[newId] = { ...f, id: newId, name: newFileName, content: updatedContent, dirty: true };
+            if (state.openTabs.includes(id)) nextTabs.push(newId);
+            if (state.activeTab === id) state.activeTab = newId;
+          }
+          state.files = nextFiles;
+          if (nextTabs.length) state.openTabs = nextTabs;
+          if (state.projectName === oldName) {
+            state.projectName = newName;
+            document.getElementById("activeProjectName").textContent = newName;
+          }
+          renderTabs();
+          renderEditorContent();
+          analyzeAllFiles();
+          renderSidebar();
+          notify(`⇄ Заменено "${oldName}" → "${newName}" (${total} совп.)`);
+        }
+      });
+
       const inp = document.getElementById("globalSearchInput");
       const out = document.getElementById("globalSearchResults");
       inp.addEventListener("input", () => {
@@ -1297,8 +1444,310 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         }
         out.innerHTML = hits
           .slice(0, 25)
-          .map((h) => `<div class="option-row" data-jump-file="${escapeHtml(h.file)}" data-jump-line="${h.line}"><span style="overflow:hidden;text-overflow:ellipsis;max-width:165px;">${escapeHtml(h.text)}</span><span class="muted-tag">${escapeHtml(h.name)}:${h.line}</span></div>`)
+          .map((h) => `<div class="option-row" data-jump-file="${escapeHtml(h.file)}" data-jump-line="${h.line}"><span style="overflow:hidden;text-overflow:ellipsis;max-width:160px;">${escapeHtml(h.text)}</span><span class="muted-tag">${escapeHtml(h.name)}:${h.line}</span></div>`)
           .join("");
+      });
+    } else if (state.view === "security") {
+      const scan = state.virusReport;
+      const rep = state.jarReport;
+      sidebarBody.innerHTML = `
+        <div class="clean-card">
+          <h4>🛡 Антивирус плагинов</h4>
+          <p>Глубокая проверка .jar и исходного кода на Force-OP бэкдоры, RCE, стиллеры вебхуков Discord/TG, заражение /plugins и обфускацию.</p>
+          <div class="btn-row">
+            <button class="pill-btn-soft" id="scanJarFileBtn">Проверить .jar</button>
+            <button class="pill-btn-soft" id="scanCurProjBtn">Текущий код</button>
+          </div>
+        </div>
+
+        ${
+          scan
+            ? `
+          <div class="risk-meter ${scan.status}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+              <strong>${escapeHtml(scan.targetName)}</strong>
+              <span class="frost-badge ${scan.status === "safe" ? "ok-badge" : "warn-badge"}">${escapeHtml(scan.verdict)}</span>
+            </div>
+            <p style="font-size:11.5px;color:var(--text-soft);">Индекс риска: <strong>${scan.riskScore}/100</strong> • Проверено файлов: ${scan.scannedFiles}</p>
+            ${
+              scan.findings.length
+                ? scan.findings
+                    .slice(0, 12)
+                    .map(
+                      (f) => `
+                    <div class="threat-card ${f.severity}">
+                      <strong style="color:${f.severity === "critical" ? "var(--err)" : "var(--warn)"};display:block;">${escapeHtml(f.title)}</strong>
+                      <span style="color:var(--text-soft);display:block;margin:2px 0;">${escapeHtml(f.desc)}</span>
+                      <code style="font-size:10.5px;color:var(--accent-bright);">${escapeHtml(f.location)}</code>
+                    </div>
+                  `
+                    )
+                    .join("")
+                : `<p style="margin-top:6px;color:var(--ok);font-size:11.5px;">✓ Подозрительных сигнатур, вебхуков и бэкдоров не обнаружено.</p>`
+            }
+          </div>
+        `
+            : ""
+        }
+
+        <div class="drop-card" id="pickJarCard">
+          <strong>◈ Декомпилятор .jar плагинов</strong>
+          <span>Откройте .jar — нажмите на любой .class для декомпиляции кода</span>
+        </div>
+
+        <div class="clean-card">
+          <h4><span>Движок декомпиляции</span><span class="frost-badge ${state.hasCfr ? "ok-badge" : ""}">${state.hasCfr ? "CFR Готов" : "JDK javap"}</span></h4>
+          <p>${state.hasCfr ? "Установлен CFR 0.152 — полная декомпиляция .class в чистый Java код." : "По умолчанию используется JDK javap. Скачайте CFR (1.9 МБ) для полного Java кода."}</p>
+          ${!state.hasCfr ? `<button class="pill-btn-soft" id="downloadCfrBtn" style="margin-top:7px;">⬇ Скачать движок CFR (Java код)</button>` : ""}
+        </div>
+
+        ${
+          rep
+            ? `
+          <div class="clean-card">
+            <h4>${escapeHtml(rep.fileName)}</h4>
+            <p>Классов: <strong>${rep.classCount}</strong> • ${escapeHtml(rep.javaLabel)}<br/>Кликните по классу ниже для декомпиляции:</p>
+          </div>
+          ${rep.classes
+            .slice(0, 50)
+            .map(
+              (c) => `<div class="tree-row" data-decompile-class="${escapeHtml(c.name)}" title="Декомпилировать ${escapeHtml(c.name)}"><span class="tree-icon ico-jar">◈</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name.replace(/\.class$/, "").replace(/\//g, "."))}</span></div>`
+            )
+            .join("")}
+        `
+            : ""
+        }
+      `;
+
+      document.getElementById("pickJarCard").addEventListener("click", openAndInspectRealJar);
+      document.getElementById("scanJarFileBtn").addEventListener("click", async () => {
+        try {
+          const res = await api.jar.scanFile(null);
+          if (!res) return;
+          state.virusReport = res.report;
+          renderSidebar();
+          notify(`Проверка завершена: ${res.report.verdict} (риск ${res.report.riskScore}/100)`);
+        } catch (err) { notify(`Ошибка сканера: ${err.message}`); }
+      });
+      document.getElementById("scanCurProjBtn").addEventListener("click", async () => {
+        const filesMap = {};
+        for (const f of Object.values(state.files)) if (!f.isDecompiled) filesMap[f.id] = f.content;
+        state.virusReport = await api.jar.scanProject(filesMap);
+        renderSidebar();
+        notify(`Проверка проекта: ${state.virusReport.verdict}`);
+      });
+      const cfrBtn = document.getElementById("downloadCfrBtn");
+      if (cfrBtn) {
+        cfrBtn.addEventListener("click", async () => {
+          cfrBtn.textContent = "Загрузка CFR 0.152...";
+          try {
+            await api.jar.downloadCfr();
+            state.hasCfr = true;
+            renderSidebar();
+            notify("Движок CFR 0.152 установлен! Теперь .class декомпилируются в полный Java код.");
+          } catch (err) {
+            cfrBtn.textContent = "⬇ Скачать движок CFR (Java код)";
+            notify(`Ошибка загрузки CFR: ${err.message}`);
+          }
+        });
+      }
+    } else if (state.view === "server") {
+      const srv = state.serverInfo;
+      if (!srv) {
+        sidebarBody.innerHTML = `
+          <div class="drop-card" id="pickServerFolderBtn">
+            <strong>🖥 Подключить папку сервера</strong>
+            <span>Управление /plugins, server.properties, eula.txt, Aikar-флагами и живой консолью</span>
+          </div>
+          <div class="clean-card">
+            <h4>Возможности для сервера</h4>
+            <p>• Вкл/выкл плагинов (.jar ↔ .disabled)<br/>• Запуск/стоп тестового Paper/Spigot прямо в IDE<br/>• Деплой собранного плагина в /plugins<br/>• Анализ ошибок и крашей в latest.log</p>
+          </div>
+        `;
+        document.getElementById("pickServerFolderBtn").addEventListener("click", pickAndOpenServerFolder);
+      } else {
+        const p = srv.properties;
+        sidebarBody.innerHTML = `
+          <div class="clean-card">
+            <h4><span>🖥 ${escapeHtml(srv.serverName)}</span><span class="frost-badge ${state.serverRunning ? "ok-badge" : ""}">${state.serverRunning ? "ОНЛАЙН" : "СТОП"}</span></h4>
+            <p>Ядро: <strong>${escapeHtml(srv.coreJar || "не найдено")}</strong> • Плагинов: <strong>${srv.pluginsCount}</strong></p>
+            <div class="btn-row">
+              <button class="pill-btn-soft" id="srvStartStopBtn">${state.serverRunning ? "⏹ Остановить" : "▶ Запустить"}</button>
+              <button class="pill-btn-soft" id="srvDeployBtn">📦 В /plugins</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="pill-btn-soft" id="srvGenScriptBtn">⚡ start.bat (Aikar)</button>
+              <button class="pill-btn-soft" id="srvChangeDirBtn">📁 Другой</button>
+            </div>
+          </div>
+
+          <div class="clean-card">
+            <h4>Настройки сервера</h4>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;margin:6px 0;cursor:pointer;">
+              <input type="checkbox" id="srvEulaChk" ${srv.eulaAccepted ? "checked" : ""} /> Принять Minecraft EULA (eula=true)
+            </label>
+            <div class="btn-row" style="margin-top:4px;">
+              <div><label class="field-label">Порт</label><input class="clean-input" id="srvPort" value="${escapeHtml(p.port)}" /></div>
+              <div><label class="field-label">Макс. игроков</label><input class="clean-input" id="srvMax" value="${escapeHtml(p.maxPlayers)}" /></div>
+            </div>
+            <label class="field-label">MOTD (описание сервера)</label>
+            <input class="clean-input" id="srvMotd" value="${escapeHtml(p.motd)}" />
+            <div class="btn-row" style="margin-top:4px;">
+              <div>
+                <label class="field-label">Online-Mode</label>
+                <select class="clean-select" id="srvOnline">
+                  <option value="true" ${p.onlineMode === "true" ? "selected" : ""}>Лицензия (true)</option>
+                  <option value="false" ${p.onlineMode === "false" ? "selected" : ""}>Офлайн (false)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Режим игры</label>
+                <select class="clean-select" id="srvGm">
+                  <option value="survival" ${p.gamemode === "survival" ? "selected" : ""}>Survival</option>
+                  <option value="creative" ${p.gamemode === "creative" ? "selected" : ""}>Creative</option>
+                  <option value="adventure" ${p.gamemode === "adventure" ? "selected" : ""}>Adventure</option>
+                </select>
+              </div>
+            </div>
+            <button class="pill-btn" id="srvSavePropsBtn">Сохранить server.properties</button>
+          </div>
+
+          <div class="clean-card">
+            <h4><span>Плагины в /plugins</span><span class="frost-badge">${srv.plugins.length}</span></h4>
+            ${
+              srv.plugins.length
+                ? srv.plugins
+                    .map(
+                      (pl) => `
+                    <div class="plugin-srv-row ${pl.enabled ? "" : "disabled"}">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(pl.name)}">${escapeHtml(pl.displayName)} <small style="color:var(--text-dim);">(${pl.sizeKB} КБ)</small></span>
+                      <button class="srv-toggle-btn ${pl.enabled ? "" : "off"}" data-toggle-srv-plugin="${escapeHtml(pl.name)}">${pl.enabled ? "ВКЛ" : "ВЫКЛ"}</button>
+                    </div>
+                  `
+                    )
+                    .join("")
+                : `<p>Папка /plugins пуста.</p>`
+            }
+          </div>
+
+          ${
+            srv.recentErrors && srv.recentErrors.length
+              ? `<div class="clean-card"><h4>⚠ Ошибки из latest.log (${srv.recentErrors.length})</h4><p style="font-family:var(--font-mono);font-size:10.5px;color:var(--err);max-height:110px;overflow-y:auto;">${srv.recentErrors.map((e) => escapeHtml(e)).join("<br/>")}</p></div>`
+              : ""
+          }
+        `;
+
+        document.getElementById("srvChangeDirBtn").addEventListener("click", pickAndOpenServerFolder);
+        document.getElementById("srvSavePropsBtn").addEventListener("click", async () => {
+          state.serverInfo = await api.server.saveSettings({
+            serverDir: srv.serverDir,
+            eulaAccepted: document.getElementById("srvEulaChk").checked,
+            properties: {
+              port: document.getElementById("srvPort").value.trim(),
+              maxPlayers: document.getElementById("srvMax").value.trim(),
+              motd: document.getElementById("srvMotd").value.trim(),
+              onlineMode: document.getElementById("srvOnline").value,
+              gamemode: document.getElementById("srvGm").value
+            }
+          });
+          notify("server.properties и eula.txt сохранены!");
+          renderSidebar();
+        });
+        document.getElementById("srvGenScriptBtn").addEventListener("click", async () => {
+          if (!srv.coreJar) return notify("В папке сервера не найден .jar файл ядра");
+          const res = await api.server.genStartScript({ serverDir: srv.serverDir, coreJar: srv.coreJar, ramGB: 4 });
+          notify(`Создан скрипт запуска с Aikar-флагами: ${res.scriptPath}`);
+        });
+        document.getElementById("srvDeployBtn").addEventListener("click", async () => {
+          const res = await api.server.deployJar({ serverDir: srv.serverDir });
+          if (res) {
+            state.serverInfo = res.server;
+            renderSidebar();
+            notify(`Плагин скопирован в /plugins!`);
+          }
+        });
+        document.getElementById("srvStartStopBtn").addEventListener("click", async () => {
+          if (state.serverRunning) {
+            await api.server.stop();
+            notify("Отправлена команда остановки сервера (stop)...");
+          } else {
+            try {
+              dockCard.classList.remove("collapsed");
+              state.dockTab = "terminal";
+              state.terminalEntries = [{ type: "info", text: `🖥 Запуск Minecraft сервера в ${srv.serverDir}...` }];
+              renderDock();
+              await api.server.start({
+                serverDir: srv.serverDir,
+                coreJar: srv.coreJar,
+                ramGB: 2,
+                javaMajor: state.selectedJdk ? state.selectedJdk.major : 21
+              });
+              state.serverRunning = true;
+              document.getElementById("srvLiveDot").classList.remove("hidden");
+              document.getElementById("serverCmdBar").classList.remove("hidden");
+              renderSidebar();
+            } catch (err) {
+              notify(`Ошибка запуска сервера: ${err.message}`);
+            }
+          }
+        });
+      }
+    } else if (state.view === "music") {
+      const ms = Wave.getState();
+      sidebarBody.innerHTML = `
+        <div class="wave-stage">
+          <canvas id="waveCanvas" width="260" height="148"></canvas>
+          <div class="wave-track-title" id="waveTitle">${escapeHtml(ms.current.title)}</div>
+          <div class="wave-track-sub" id="waveSub">${escapeHtml(ms.current.artist)}</div>
+          <div class="wave-status" id="waveStatus">${escapeHtml(ms.statusMsg)}</div>
+
+          <div class="wave-controls">
+            <button class="wave-ctrl-btn" id="wavePrevBtn" title="Назад">⏮</button>
+            <button class="wave-play-btn" id="wavePlayBtn" title="Играть / Пауза">${ms.isPlaying ? "⏸" : "▶"}</button>
+            <button class="wave-ctrl-btn" id="waveNextBtn" title="Дальше">⏭</button>
+          </div>
+
+          <div class="wave-vol-row">
+            <span>🔊</span>
+            <input type="range" id="waveVolSlider" min="0" max="1" step="0.02" value="${ms.volume}" />
+            <span>${Math.round(ms.volume * 100)}%</span>
+          </div>
+        </div>
+
+        <button class="pill-btn-soft" id="waveAddLocalBtn">+ Добавить свои треки (.mp3 / .wav / .flac)</button>
+
+        <div class="clean-card" style="margin-top:9px;">
+          <h4><span>Волны и плейлист</span><span class="frost-badge">Без входа</span></h4>
+          ${ms.tracks
+            .map(
+              (t, idx) => `
+              <div class="wave-item ${idx === ms.currentIndex ? "active" : ""}" data-wave-idx="${idx}">
+                <div style="min-width:0;">
+                  <strong style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</strong>
+                  <small style="color:var(--text-dim);font-size:10.5px;">${escapeHtml(t.artist)}</small>
+                </div>
+                <span class="muted-tag">${idx === ms.currentIndex && ms.isPlaying ? "♫" : "▶"}</span>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      `;
+
+      document.getElementById("wavePlayBtn").addEventListener("click", () => Wave.toggle());
+      document.getElementById("wavePrevBtn").addEventListener("click", () => Wave.prev());
+      document.getElementById("waveNextBtn").addEventListener("click", () => Wave.next());
+      document.getElementById("waveVolSlider").addEventListener("input", (e) => Wave.setVolume(e.target.value));
+      document.getElementById("waveAddLocalBtn").addEventListener("click", async () => {
+        if (api.isDesktop) {
+          const picked = await api.music.pickTracks();
+          if (picked && picked.length) {
+            Wave.addLocalTracks(picked);
+            notify(`Добавлено треков: ${picked.length}`);
+          }
+        } else {
+          document.getElementById("webAudioFileInput").click();
+        }
       });
     } else if (state.view === "helpers") {
       const mm = state.mm;
@@ -1338,15 +1787,29 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         </div>
 
         <div class="clean-card">
+          <h4>Быстрые инструменты v2.0</h4>
+          <div class="btn-row">
+            <button class="pill-btn-soft" id="studioOpenRenameBtn">⇄ Ренеймер</button>
+            <button class="pill-btn-soft" id="studioOpenSecBtn">🛡 Антивирус</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="pill-btn-soft" id="studioOpenSrvBtn">🖥 Сервер</button>
+            <button class="pill-btn-soft" id="studioOpenGhBtn">🚀 GitHub</button>
+          </div>
+          <button class="pill-btn-soft" id="studioNewPluginBtn" style="margin-top:6px;">✦ Мастер нового плагина</button>
+        </div>
+
+        <div class="clean-card">
           <h4>Быстрые шаблоны файлов</h4>
           <div class="option-row" data-tpl="listener"><span>SettingsListener.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="command"><span>AetherCommand.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="kotlin"><span>PluginModule.kt</span><span class="muted-tag">Kotlin</span></div>
-          <button class="pill-btn-soft" id="studioOpenGhBtn" style="margin-top:8px;">🚀 GitHub публикация плагина</button>
-          <button class="pill-btn-soft" id="studioNewPluginBtn" style="margin-top:6px;">✦ Мастер нового плагина</button>
         </div>
       `;
 
+      document.getElementById("studioOpenRenameBtn").addEventListener("click", () => switchSidebar("rename"));
+      document.getElementById("studioOpenSecBtn").addEventListener("click", () => switchSidebar("security"));
+      document.getElementById("studioOpenSrvBtn").addEventListener("click", () => switchSidebar("server"));
       document.getElementById("studioOpenGhBtn").addEventListener("click", () => switchSidebar("github"));
       document.getElementById("studioNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
 
@@ -1389,13 +1852,20 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       .join("");
   }
 
+  const crumbPath = document.getElementById("crumbPath");
+  const codeMinimap = document.getElementById("codeMinimap");
+
   function renderEditorContent() {
     const file = state.files[state.activeTab];
     if (!file) return;
-    statusLang.textContent = langDisplayName(file.lang);
+    if (statusLang) statusLang.textContent = langDisplayName(file.lang);
+    if (crumbPath) {
+      const parts = [state.projectName, ...file.id.replace(/\\/g, "/").split("/")];
+      crumbPath.textContent = parts.join(" › ");
+    }
     codeInput.readOnly = Boolean(file.isDecompiled);
     editorSubbar.classList.toggle("hidden", !file.isDecompiled || Boolean(state.activeWikiArticle));
-    if (file.isDecompiled) editorSubbar.innerHTML = `<span>Просмотр архива • <strong>${escapeHtml(file.name)}</strong> (Только чтение)</span>`;
+    if (file.isDecompiled) editorSubbar.innerHTML = `<span>Декомпиляция / Архив • <strong>${escapeHtml(file.name)}</strong> (Только чтение)</span>`;
     if (codeInput.value !== file.content) codeInput.value = file.content;
     codeHighlight.innerHTML = highlightCode(file.content, file.lang);
     renderGutterAndMarkers();
@@ -1406,7 +1876,8 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   function renderGutterAndMarkers(flashLine = null) {
     const file = state.files[state.activeTab];
     if (!file) return;
-    const lineCount = (file.content || "").split("\n").length;
+    const rawLines = (file.content || "").split("\n");
+    const lineCount = rawLines.length;
     const diags = getAllDiagnostics().filter((d) => d.file === file.id);
     const sevMap = {};
     for (const d of diags) {
@@ -1415,14 +1886,25 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     }
     let g = "";
     let m = "";
+    let mm = "";
     for (let i = 1; i <= lineCount; i++) {
       const s = sevMap[i];
       g += `<div class="gutter-line ${i === state.activeLine ? "active-line" : ""}">${s === "error" ? `<span class="gutter-dot err"></span>` : s === "warning" ? `<span class="gutter-dot warn"></span>` : ""}<span>${i}</span></div>`;
       const cls = ["line-bg", s === "error" ? "has-err" : s === "warning" ? "has-warn" : i === state.activeLine ? "active" : "", flashLine === i ? "flash-jump" : ""].filter(Boolean).join(" ");
       m += `<div class="${cls}"></div>`;
+      if (state.showMinimap && i <= 140) {
+        const text = rawLines[i - 1] || "";
+        const w = Math.min(100, Math.max(12, Math.round(text.trim().length * 1.6)));
+        const mCls = s === "error" ? "err" : s === "warning" ? "warn" : /\b(class|public|void|@EventHandler|@Override)\b/.test(text) ? "kw" : "";
+        mm += `<div class="minimap-bar ${mCls}" style="width:${text.trim() ? w : 0}%"></div>`;
+      }
     }
     editorGutter.innerHTML = g;
     lineMarkers.innerHTML = m;
+    if (codeMinimap) {
+      codeMinimap.classList.toggle("hidden", !state.showMinimap);
+      if (state.showMinimap) codeMinimap.innerHTML = mm;
+    }
   }
 
   function syncScroll() {
@@ -1617,11 +2099,16 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       ...Object.values(state.files).map((f) => ({ label: f.name, tag: langDisplayName(f.lang), run: () => openFile(f.id) })),
       ...Wiki.WIKI_ARTICLES.map((a) => ({ label: `Wiki: ${a.title}`, tag: a.category, run: () => openWikiArticle(a.id) })),
       { label: "Создать новый плагин (Program Files\\AetherIDE\\Projects)", tag: "Мастер", run: () => toggleModal("pluginWizardModal", true) },
+      { label: "Ренеймер плагинов и Java-классов", tag: "Ренеймер", run: () => switchSidebar("rename") },
+      { label: "Антивирус плагинов (проверка .jar и кода на бэкдоры)", tag: "Защита", run: () => switchSidebar("security") },
+      { label: "Декомпилировать и проверить .jar плагин с ПК", tag: "Декомпилятор", run: () => openAndInspectRealJar() },
+      { label: "Подключить папку Minecraft сервера (/plugins и консоль)", tag: "Сервер", run: () => pickAndOpenServerFolder() },
+      { label: "AetherWave — Включить музыку «Моя волна» (без входа)", tag: "Музыка", run: () => { switchSidebar("music"); if (!Wave.isPlaying) Wave.toggle(); } },
       { label: "Открыть дизайнер GUI-меню Minecraft", tag: "GUI", run: () => { renderGuiGrid(); toggleModal("guiDesignerModal", true); } },
       { label: "Опубликовать плагин на GitHub", tag: "GitHub", run: () => switchSidebar("github") },
-      { label: "Разобрать .jar плагин с ПК", tag: "JAR", run: () => openAndInspectRealJar() },
       { label: "Исправить все ошибки в файле", tag: "Quick-Fix", run: () => applyAllFixesInActiveFile() },
-      { label: "Собрать проект", tag: "Сборка", run: () => runBuild() }
+      { label: "Собрать проект", tag: "Сборка", run: () => runBuild() },
+      { label: "Открыть сайт студии Aetherdev.pro", tag: "Студия", run: () => api && api.openExternal("https://aetherdev.pro") }
     ];
     filteredCmds = cmds.filter((c) => c.label.toLowerCase().includes(s) || c.tag.toLowerCase().includes(s));
     selIdx = Math.min(selIdx, Math.max(0, filteredCmds.length - 1));
@@ -1716,6 +2203,20 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       codeInput.value = codeInput.value.slice(0, s) + ind + codeInput.value.slice(codeInput.selectionEnd);
       codeInput.selectionStart = codeInput.selectionEnd = s + ind.length;
       codeInput.dispatchEvent(new Event("input"));
+      return;
+    }
+
+    // Auto-close brackets & quotes
+    const closePairs = { "{": "}", "(": ")", "[": "]", '"': '"', "'": "'" };
+    if (state.autoCloseBrackets && closePairs[e.key] && !codeInput.readOnly && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      const s = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+      const sel = codeInput.value.slice(s, end);
+      const pair = closePairs[e.key];
+      codeInput.value = codeInput.value.slice(0, s) + e.key + sel + pair + codeInput.value.slice(end);
+      codeInput.selectionStart = codeInput.selectionEnd = s + 1 + sel.length;
+      codeInput.dispatchEvent(new Event("input"));
     }
   });
 
@@ -1737,6 +2238,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   document.getElementById("projectSwitcherBtn").addEventListener("click", (e) => { e.stopPropagation(); projectMenu.classList.toggle("hidden"); });
   document.getElementById("menuNewPluginBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); toggleModal("pluginWizardModal", true); });
   document.getElementById("menuOpenFolderBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); openFolderFromDisk(); });
+  document.getElementById("menuOpenServerBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); pickAndOpenServerFolder(); });
   document.getElementById("menuOpenJarBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); openAndInspectRealJar(); });
   document.getElementById("menuOpenGuiBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); renderGuiGrid(); toggleModal("guiDesignerModal", true); });
   document.getElementById("menuSaveAllBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); saveActiveFile(); });
@@ -1830,6 +2332,56 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
 
     const openEl = e.target.closest("[data-open]");
     if (openEl) { openFile(openEl.dataset.open); return; }
+
+    const decEl = e.target.closest("[data-decompile-class]");
+    if (decEl && state.jarReport && state.jarReport.jarPath) {
+      const clsEntry = decEl.dataset.decompileClass;
+      notify(`Декомпиляция ${clsEntry}...`);
+      api.jar
+        .decompileClass({ jarPath: state.jarReport.jarPath, className: clsEntry })
+        .then((res) => {
+          if (!res) return;
+          if (typeof res.hasCfr === "boolean") state.hasCfr = res.hasCfr;
+          const simpleName = `${res.className.split(".").pop() || "Class"}.java`;
+          const tabId = `decompiled://${res.className}`;
+          state.files[tabId] = {
+            id: tabId,
+            name: simpleName,
+            lang: "java",
+            icon: "◈",
+            iconClass: "ico-jar",
+            dirty: false,
+            isDecompiled: true,
+            content: res.code
+          };
+          openFile(tabId);
+          editorSubbar.classList.remove("hidden");
+          editorSubbar.innerHTML = `<span>Декомпиляция • <strong>${escapeHtml(res.className)}</strong> • ${escapeHtml(res.engine)}</span>`;
+          notify(`Класс декомпилирован (${res.engine})`);
+        })
+        .catch((err) => notify(`Ошибка декомпиляции: ${err.message}`));
+      return;
+    }
+
+    const srvTogEl = e.target.closest("[data-toggle-srv-plugin]");
+    if (srvTogEl && state.serverInfo) {
+      const fileName = srvTogEl.dataset.toggleSrvPlugin;
+      api.server
+        .togglePlugin({ serverDir: state.serverInfo.serverDir, fileName })
+        .then((updated) => {
+          state.serverInfo = updated;
+          renderSidebar();
+          notify(`Статус плагина ${fileName} изменён`);
+        })
+        .catch((err) => notify(`Ошибка переключения плагина: ${err.message}`));
+      return;
+    }
+
+    const waveEl = e.target.closest("[data-wave-idx]");
+    if (waveEl && Wave) {
+      Wave.playIndex(Number(waveEl.dataset.waveIdx));
+      return;
+    }
 
     const evEl = e.target.closest("[data-insert-event]");
     if (evEl && Assist) {
@@ -2015,6 +2567,164 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     document.body.classList.toggle("winter-on", state.winterMode);
   });
 
+  // v2.0.0 Studio Banner, Editor Controls, Live Server Console & AetherWave Music
+  const openSiteBtn = document.getElementById("openAetherdevSiteBtn");
+  if (openSiteBtn) openSiteBtn.addEventListener("click", () => api && api.openExternal("https://aetherdev.pro"));
+  const hideBannerBtn = document.getElementById("hideBannerBtn");
+  const studioBanner = document.getElementById("studioBanner");
+  if (hideBannerBtn && studioBanner) {
+    hideBannerBtn.addEventListener("click", () => {
+      studioBanner.classList.add("hidden");
+      try { sessionStorage.setItem("aether_banner_hidden", "1"); } catch {}
+    });
+    try {
+      if (sessionStorage.getItem("aether_banner_hidden") === "1") studioBanner.classList.add("hidden");
+    } catch {}
+  }
+
+  const applyEditorFontSize = () => {
+    const px = `${state.fontSize}px`;
+    codeHighlight.style.fontSize = px;
+    codeInput.style.fontSize = px;
+    editorGutter.style.fontSize = `${Math.max(10, state.fontSize - 1)}px`;
+  };
+  const fontDecBtn = document.getElementById("fontDecBtn");
+  const fontIncBtn = document.getElementById("fontIncBtn");
+  if (fontDecBtn) {
+    fontDecBtn.addEventListener("click", () => {
+      state.fontSize = Math.max(11, state.fontSize - 1);
+      applyEditorFontSize();
+      notify(`Размер шрифта: ${state.fontSize}px`);
+    });
+  }
+  if (fontIncBtn) {
+    fontIncBtn.addEventListener("click", () => {
+      state.fontSize = Math.min(20, state.fontSize + 1);
+      applyEditorFontSize();
+      notify(`Размер шрифта: ${state.fontSize}px`);
+    });
+  }
+  const toggleMinimapBtn = document.getElementById("toggleMinimapBtn");
+  if (toggleMinimapBtn) {
+    toggleMinimapBtn.addEventListener("click", () => {
+      state.showMinimap = !state.showMinimap;
+      toggleMinimapBtn.classList.toggle("active", state.showMinimap);
+      renderGutterAndMarkers();
+    });
+  }
+  const toggleAutoCloseCheck = document.getElementById("toggleAutoCloseCheck");
+  if (toggleAutoCloseCheck) {
+    toggleAutoCloseCheck.addEventListener("change", (e) => {
+      state.autoCloseBrackets = e.target.checked;
+    });
+  }
+
+  // Live Local Server Console Integration
+  const serverCmdInput = document.getElementById("serverCmdInput");
+  const serverCmdSendBtn = document.getElementById("serverCmdSendBtn");
+  const sendSrvCmd = async () => {
+    const cmd = serverCmdInput && serverCmdInput.value.trim();
+    if (!cmd || !state.serverRunning) return;
+    serverCmdInput.value = "";
+    state.terminalEntries.push({ type: "info", text: `> ${cmd}` });
+    renderDock();
+    dockBody.scrollTop = dockBody.scrollHeight;
+    await api.server.cmd(cmd);
+  };
+  if (serverCmdSendBtn) serverCmdSendBtn.addEventListener("click", sendSrvCmd);
+  if (serverCmdInput) {
+    serverCmdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendSrvCmd(); }
+    });
+  }
+  if (api && api.server && api.server.onLog) {
+    api.server.onLog((line) => {
+      const isErr = /ERROR|Exception|WARN/i.test(line);
+      state.terminalEntries.push({ type: isErr ? "info" : "dim", text: line });
+      if (state.terminalEntries.length > 400) state.terminalEntries.splice(0, state.terminalEntries.length - 400);
+      if (state.dockTab === "terminal") {
+        renderDock();
+        dockBody.scrollTop = dockBody.scrollHeight;
+      }
+    });
+    api.server.onExit((code) => {
+      state.serverRunning = false;
+      const dot = document.getElementById("srvLiveDot");
+      const cmdBar = document.getElementById("serverCmdBar");
+      if (dot) dot.classList.add("hidden");
+      if (cmdBar) cmdBar.classList.add("hidden");
+      state.terminalEntries.push({ type: "ok", text: `🖥 Сервер остановлен (код ${code}).` });
+      if (state.dockTab === "terminal") renderDock();
+      if (state.view === "server") renderSidebar();
+      notify("Minecraft сервер остановлен");
+    });
+  }
+
+  // AetherWave Built-in Music Player Integration (Zero Registration)
+  const miniPlayBtn = document.getElementById("miniPlayBtn");
+  const miniNextBtn = document.getElementById("miniNextBtn");
+  const miniMusicOpenBtn = document.getElementById("miniMusicOpenBtn");
+  const musicLiveDot = document.getElementById("musicLiveDot");
+  const webAudioFileInput = document.getElementById("webAudioFileInput");
+  let lastTrackCount = Wave ? Wave.tracks.length : 0;
+
+  if (Wave) {
+    const syncMusicUI = (ms) => {
+      if (miniPlayBtn) miniPlayBtn.textContent = ms.isPlaying ? "⏸" : "▶";
+      if (miniMusicOpenBtn) miniMusicOpenBtn.textContent = `${ms.isPlaying ? "♫" : "♪"} ${ms.current.title}`;
+      if (musicLiveDot) musicLiveDot.classList.toggle("hidden", !ms.isPlaying);
+      if (state.view === "music") {
+        if (ms.tracks.length !== lastTrackCount) {
+          lastTrackCount = ms.tracks.length;
+          renderSidebar();
+        } else {
+          const wt = document.getElementById("waveTitle");
+          const ws = document.getElementById("waveSub");
+          const wst = document.getElementById("waveStatus");
+          const wpb = document.getElementById("wavePlayBtn");
+          if (wt) wt.textContent = ms.current.title;
+          if (ws) ws.textContent = ms.current.artist;
+          if (wst) wst.textContent = ms.statusMsg;
+          if (wpb) wpb.textContent = ms.isPlaying ? "⏸" : "▶";
+          document.querySelectorAll("[data-wave-idx]").forEach((row) => {
+            const idx = Number(row.dataset.waveIdx);
+            row.classList.toggle("active", idx === ms.currentIndex);
+            const tag = row.querySelector(".muted-tag");
+            if (tag) tag.textContent = idx === ms.currentIndex && ms.isPlaying ? "♫" : "▶";
+          });
+          const volVal = document.querySelector(".wave-vol-row span:last-child");
+          if (volVal) volVal.textContent = `${Math.round(ms.volume * 100)}%`;
+        }
+      }
+    };
+    Wave.onChange(syncMusicUI);
+
+    if (miniPlayBtn) miniPlayBtn.addEventListener("click", () => Wave.toggle());
+    if (miniNextBtn) miniNextBtn.addEventListener("click", () => Wave.next());
+    if (miniMusicOpenBtn) miniMusicOpenBtn.addEventListener("click", () => switchSidebar("music"));
+    if (webAudioFileInput) {
+      webAudioFileInput.addEventListener("change", (e) => {
+        const list = Array.from(e.target.files || []).map((f) => ({
+          title: f.name.replace(/\.[^.]+$/, ""),
+          artist: "Мой трек (Устройство)",
+          url: URL.createObjectURL(f)
+        }));
+        if (list.length) {
+          Wave.addLocalTracks(list);
+          notify(`Добавлено треков: ${list.length}`);
+        }
+        e.target.value = "";
+      });
+    }
+
+    const waveAnimLoop = () => {
+      const cvs = document.getElementById("waveCanvas");
+      if (cvs) Wave.drawWaveCanvas(cvs);
+      requestAnimationFrame(waveAnimLoop);
+    };
+    requestAnimationFrame(waveAnimLoop);
+  }
+
   ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal", "onboardingModal"].forEach((id) => {
     document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) toggleModal(id, false); });
   });
@@ -2044,8 +2754,8 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   }
   if (!api.isDesktop || /Android|Mobile/i.test(navigator.userAgent)) {
     document.body.classList.add("platform-mobile");
-    statusJdkText.textContent = "Android / Web Mode";
-    statusDiskPath.textContent = "Локальное хранилище";
+    if (statusJdkText) statusJdkText.textContent = "Android / Web Mode";
+    if (statusDiskPath) statusDiskPath.textContent = "Локальное хранилище";
     // Restore saved mobile files if any
     try {
       const saved = JSON.parse(localStorage.getItem("aetheride_mobile_files") || "null");

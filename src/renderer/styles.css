@@ -1482,6 +1482,239 @@ body.platform-mac .win-controls { display: none; }
   .mc-slot { font-size: 13px; border-radius: 7px; }
   .call-popup { left: 8px; right: 8px; width: auto; top: 8px; }
   .toast-area { left: 12px; right: 12px; bottom: 112px; }
+  .studio-banner { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+  .studio-banner-right { justify-content: space-between; }
+  .code-minimap, .editor-crumb-bar { display: none !important; }
 }
+
+/* ==================== V2.0 PRO ANIMATED AETHERDEV.PRO BANNER ==================== */
+.studio-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(125deg, rgba(16, 25, 44, 0.94), rgba(11, 17, 30, 0.94) 55%, rgba(28, 45, 78, 0.88));
+  border: 1px solid rgba(147, 197, 253, 0.3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(226, 238, 255, 0.16);
+  flex-shrink: 0;
+  animation: fadeInSoft 0.25s ease;
+}
+.studio-banner::before {
+  content: "";
+  position: absolute;
+  top: -120%;
+  left: -40%;
+  width: 60%;
+  height: 340%;
+  background: linear-gradient(110deg, transparent 35%, rgba(147, 197, 253, 0.14) 50%, transparent 65%);
+  transform: rotate(18deg);
+  animation: bannerSweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes bannerSweep {
+  0% { left: -65%; }
+  45%, 100% { left: 135%; }
+}
+body.mode-work .studio-banner,
+body.mode-minimal .studio-banner { display: none !important; }
+
+.studio-banner-left { display: flex; align-items: center; gap: 12px; min-width: 0; position: relative; z-index: 2; }
+.studio-banner-logo {
+  width: 38px; height: 38px; border-radius: 11px; object-fit: cover;
+  border: 1px solid rgba(191, 219, 254, 0.36);
+  box-shadow: 0 0 18px rgba(91, 141, 239, 0.4);
+  flex-shrink: 0;
+}
+.studio-banner-eyebrow {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--accent-bright);
+  margin-bottom: 2px;
+}
+.banner-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #60a5fa;
+  box-shadow: 0 0 10px #60a5fa;
+  animation: pulseDotBanner 1.8s infinite alternate;
+}
+@keyframes pulseDotBanner {
+  from { opacity: 0.5; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1.2); }
+}
+.studio-banner-text { font-size: 12.5px; font-weight: 500; color: #eef3fb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-banner-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; position: relative; z-index: 2; }
+
+.banner-cta {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: 11px;
+  font-size: 12px; font-weight: 600; color: #fff;
+  background: linear-gradient(135deg, #5b8def, #3b82f6, #6366f1);
+  background-size: 200% 200%;
+  animation: gradShift 4s ease infinite;
+  box-shadow: 0 5px 18px rgba(91, 141, 239, 0.42);
+  transition: transform 0.14s, filter 0.14s;
+}
+@keyframes gradShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.banner-cta:hover { transform: translateY(-1px) scale(1.02); filter: brightness(1.08); }
+.cta-arrow { transition: transform 0.15s; }
+.banner-cta:hover .cta-arrow { transform: translate(2px, -2px); }
+
+/* ==================== EDITOR BREADCRUMBS & CODE MINIMAP ==================== */
+.editor-crumb-bar {
+  height: 29px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(191, 219, 254, 0.06);
+  background: rgba(8, 12, 20, 0.55);
+  font-size: 11.3px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+.crumb-path { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor-mini-tools { display: flex; align-items: center; gap: 4px; }
+.crumb-tool-btn {
+  padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 600;
+  color: var(--text-dim); transition: background 0.13s, color 0.13s;
+}
+.crumb-tool-btn:hover { background: var(--bg-hover); color: #fff; }
+.crumb-tool-btn.active { background: var(--accent-soft); color: var(--accent-bright); }
+
+.code-minimap {
+  width: 68px;
+  flex-shrink: 0;
+  border-left: 1px solid rgba(191, 219, 254, 0.06);
+  background: rgba(6, 9, 16, 0.45);
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  overflow: hidden;
+}
+.minimap-bar { height: 2.4px; border-radius: 2px; background: rgba(148, 179, 224, 0.22); }
+.minimap-bar.err { background: rgba(248, 113, 113, 0.85); }
+.minimap-bar.warn { background: rgba(251, 191, 36, 0.8); }
+.minimap-bar.kw { background: rgba(124, 176, 255, 0.5); }
+
+/* ==================== AETHERWAVE MUSIC PLAYER (YANDEX WAVE INSPIRED) ==================== */
+.wave-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 14px 12px 12px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 35%, rgba(91, 141, 239, 0.22), rgba(9, 13, 22, 0.95) 75%);
+  border: 1px solid rgba(147, 197, 253, 0.26);
+  margin: 4px 1px 10px;
+}
+#waveCanvas { width: 100%; height: 148px; display: block; border-radius: 10px; }
+.wave-track-title { font-size: 14px; font-weight: 700; color: #fff; margin-top: 4px; }
+.wave-track-sub { font-size: 11.5px; color: var(--accent-bright); margin-top: 2px; }
+.wave-status { font-size: 10.5px; color: var(--text-dim); margin-top: 3px; }
+
+.wave-controls {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin-top: 12px;
+}
+.wave-ctrl-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 14px;
+  color: var(--text-main); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border); transition: all 0.14s;
+}
+.wave-ctrl-btn:hover { background: var(--accent-soft); border-color: var(--accent-bright); transform: scale(1.06); }
+.wave-play-btn {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 18px; color: #fff;
+  background: linear-gradient(135deg, #60a5fa, #5b8def, #818cf8);
+  box-shadow: 0 0 26px rgba(91, 141, 239, 0.55);
+  transition: transform 0.15s, filter 0.15s;
+}
+.wave-play-btn:hover { transform: scale(1.07); filter: brightness(1.1); }
+
+.wave-vol-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px; padding: 0 4px; font-size: 11.5px; color: var(--text-soft);
+}
+.wave-vol-row input[type="range"] { flex: 1; accent-color: var(--accent-bright); cursor: pointer; }
+
+.wave-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 11px; margin-top: 5px;
+  background: rgba(255, 255, 255, 0.025); border: 1px solid transparent;
+  cursor: pointer; transition: all 0.14s;
+}
+.wave-item:hover { background: var(--bg-hover); }
+.wave-item.active { background: var(--accent-soft); border-color: rgba(147, 197, 253, 0.38); }
+
+/* Mini Player in Status Bar */
+.mini-music-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 7px; border-radius: 99px;
+  background: rgba(91, 141, 239, 0.14); border: 1px solid rgba(147, 197, 253, 0.24);
+  font-size: 11px; color: var(--accent-bright);
+}
+.mm-mini-btn { padding: 1px 4px; font-size: 11px; color: #fff; border-radius: 4px; }
+.mm-mini-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.mm-mini-title { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--frost-silver); }
+
+.music-live-dot, .srv-live-dot {
+  position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 9px var(--ok);
+}
+
+/* ==================== ANTIVIRUS / SECURITY REPORT ==================== */
+.risk-meter {
+  padding: 12px; border-radius: 13px; margin: 4px 1px 10px;
+  border: 1px solid var(--border); background: rgba(13, 20, 34, 0.85);
+}
+.risk-meter.safe { border-color: rgba(74, 222, 128, 0.4); background: rgba(74, 222, 128, 0.07); }
+.risk-meter.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
+.risk-meter.danger { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.12); }
+
+.threat-card {
+  padding: 9px 10px; border-radius: 11px; margin-top: 7px;
+  background: rgba(9, 13, 22, 0.78); border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.threat-card.critical { border-left: 3px solid var(--err); }
+.threat-card.high { border-left: 3px solid #fb923c; }
+.threat-card.medium { border-left: 3px solid var(--warn); }
+
+/* ==================== SERVER MANAGER & LIVE CONSOLE INPUT ==================== */
+.server-cmd-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(7, 10, 17, 0.85);
+  flex-shrink: 0;
+}
+.cmd-prompt { font-family: var(--font-mono); font-size: 12px; color: var(--accent-bright); font-weight: 600; }
+.server-cmd-bar input {
+  flex: 1; background: none; border: none; outline: none;
+  font-family: var(--font-mono); font-size: 12px; color: #fff;
+}
+
+.plugin-srv-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 10px; margin-top: 5px;
+  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border);
+  font-size: 11.8px;
+}
+.plugin-srv-row.disabled { opacity: 0.55; }
+.srv-toggle-btn {
+  padding: 3px 8px; border-radius: 7px; font-size: 10.5px; font-weight: 600;
+  background: var(--ok-bg); color: var(--ok);
+}
+.srv-toggle-btn.off { background: rgba(148, 163, 184, 0.15); color: var(--text-soft); }
+
 
 

@@ -1,7 +1,7 @@
 {
   "name": "aetheride",
-  "version": "1.2.0",
-  "description": "AetherIDE — Winter Edition Cross-Platform IDE (Windows, Linux, macOS, Android) by Aetherdev.pro",
+  "version": "2.0.0",
+  "description": "AetherIDE v2.0.0 — Studio Edition Cross-Platform IDE (Windows, Linux, macOS, Android) by Aetherdev.pro",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
