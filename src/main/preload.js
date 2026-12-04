@@ -1,5 +1,5 @@
 /**
- * AetherIDE v2.0.0 Preload Bridge — Safe Electron IPC API
+ * AetherIDE v1.3.0 Preload Bridge — Safe Electron IPC API
  */
 const { contextBridge, ipcRenderer } = require("electron");
 

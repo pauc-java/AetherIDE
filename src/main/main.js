@@ -1,5 +1,5 @@
 /**
- * AetherIDE v2.0.0 Main Process — Native Console-Free Cross-Platform Desktop Window
+ * AetherIDE v1.3.0 Main Process — Native Console-Free Cross-Platform Desktop Window
  * Windows / Linux / macOS • Studio: Aetherdev.pro
  */
 const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
@@ -68,7 +68,7 @@ function createWindow() {
     show: false,
     backgroundColor: "#060910",
     icon: path.join(ROOT_DIR, "assets", iconFile),
-    title: "AetherIDE v2.0.0 — Studio Edition | Aetherdev.pro",
+    title: "AetherIDE v1.3.0 — Studio Edition | Aetherdev.pro",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

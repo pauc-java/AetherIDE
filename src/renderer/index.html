@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>AetherIDE v2.0.0 — Studio Edition | Aetherdev.pro</title>
+  <title>AetherIDE v1.3.0 — Studio Edition | Aetherdev.pro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -17,12 +17,12 @@
     <!-- ==================== ADAPTIVE TOP BAR ==================== -->
     <header class="topbar">
       <div class="topbar-left no-drag">
-        <div class="brand" title="AetherIDE v2.0.0 • Aetherdev.pro">
+        <div class="brand" title="AetherIDE v1.3.0 • Aetherdev.pro">
           <div class="brand-logo-wrap">
             <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev Studio" class="brand-logo-img" />
           </div>
           <span class="brand-title">Aether<span class="brand-dev">IDE</span></span>
-          <span class="ver-pill">2.0</span>
+          <span class="ver-pill">1.3</span>
         </div>
 
         <span class="topbar-divider"></span>
@@ -225,24 +225,34 @@
 
       <!-- MAIN COLUMN -->
       <main class="main-column">
-        <!-- PRO ANIMATED AETHERDEV.PRO PROMO BANNER -->
+        <!-- PRO ANIMATED AETHERDEV.PRO PROMO BANNER (ROTATING STUDIO SHOWCASE) -->
         <div class="studio-banner" id="studioBanner">
-          <div class="studio-banner-glow"></div>
+          <div class="studio-banner-orbit" aria-hidden="true"></div>
+          <div class="studio-banner-spark s1" aria-hidden="true">✦</div>
+          <div class="studio-banner-spark s2" aria-hidden="true">❄</div>
           <div class="studio-banner-left">
-            <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev.pro" class="studio-banner-logo" />
-            <div class="studio-banner-copy">
+            <div class="studio-banner-logo-box">
+              <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev.pro" class="studio-banner-logo" />
+              <span class="studio-logo-badge">PRO</span>
+            </div>
+            <div class="studio-banner-copy" id="studioBannerCopy">
               <div class="studio-banner-eyebrow">
                 <span class="banner-dot"></span>
-                AETHERDEV.PRO • ОФИЦИАЛЬНАЯ СТУДИЯ РАЗРАБОТКИ
+                <span id="bannerBadge">AETHERDEV.PRO • СТУДИЯ РАЗРАБОТКИ</span>
+                <div class="banner-dots" id="bannerDots">
+                  <button class="bdot active" data-banner-slide="0" title="Плагины под ключ"></button>
+                  <button class="bdot" data-banner-slide="1" title="Сборки и защита"></button>
+                  <button class="bdot" data-banner-slide="2" title="Дизайн и лаунчеры"></button>
+                </div>
               </div>
-              <div class="studio-banner-text">
-                Заказать уникальный Minecraft плагин, сборку сервера, защиту или дизайн под ключ
+              <div class="studio-banner-text" id="bannerText">
+                Заказать уникальный Minecraft плагин (Paper / Purpur / Velocity) с высокой оптимизацией
               </div>
             </div>
           </div>
           <div class="studio-banner-right">
             <button class="banner-cta" id="openAetherdevSiteBtn">
-              <span>Перейти на aetherdev.pro</span>
+              <span id="bannerCtaText">Заказать на aetherdev.pro</span>
               <span class="cta-arrow">↗</span>
             </button>
             <button class="subtle-icon-btn" id="hideBannerBtn" title="Скрыть баннер">✕</button>
@@ -276,6 +286,8 @@
           <div class="editor-crumb-bar" id="editorCrumbBar">
             <div class="crumb-path" id="crumbPath">AeFunSettings › AeFunSettings.java</div>
             <div class="editor-mini-tools">
+              <button class="crumb-tool-btn" id="nextBookmarkBtn" title="Кликните по номеру строки для закладки ★ — нажмите здесь для перехода">★ 0</button>
+              <button class="crumb-tool-btn" id="codeSnapBtn" title="Сохранить красивый PNG-скриншот кода (для Telegram / Discord)">📷 Скрин</button>
               <button class="crumb-tool-btn" id="fontDecBtn" title="Уменьшить шрифт">A-</button>
               <button class="crumb-tool-btn" id="fontIncBtn" title="Увеличить шрифт">A+</button>
               <button class="crumb-tool-btn active" id="toggleMinimapBtn" title="Миникарта кода">▤ Карта</button>
@@ -432,6 +444,10 @@
       </div>
 
       <div class="status-right">
+        <button class="status-chip" id="pomodoroBtn" title="Таймер сессии / Нажмите чтобы запустить Pomodoro-фокус (25 мин)">
+          <span id="pomodoroText">⏱ 00:00</span>
+        </button>
+        <span class="status-sep">|</span>
         <button class="status-chip" id="statusGhBtn" title="GitHub">
           <span id="statusGhText">GitHub</span>
         </button>
@@ -444,7 +460,7 @@
         <span class="status-meta" id="statusPos">Стр 1, Кол 1</span>
         <span class="status-sep">|</span>
         <button class="status-chip" id="statusVersionBtn" title="Версия AetherIDE и автообновление">
-          <span id="statusVersionText">v2.0.0</span>
+          <span id="statusVersionText">v1.3.0</span>
         </button>
       </div>
     </footer>
@@ -459,7 +475,7 @@
       <div class="quiz-head">
         <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="quiz-logo" />
         <div>
-          <span class="winter-badge">❄ AetherIDE v2.0 • Быстрая настройка</span>
+          <span class="winter-badge">❄ AetherIDE v1.3 • Быстрая настройка</span>
           <h3>Настроим помощь и интерфейс под тебя</h3>
           <p class="setting-sub">Выбери уровень знаний Java и режим работы — всё можно поменять позже</p>
         </div>
@@ -638,7 +654,7 @@
           <span class="winter-badge">❄ AetherIDE Auto-Update</span>
           <h3>Доступна новая версия AetherIDE</h3>
           <p class="update-versions">
-            У вас <strong id="updCurrentVer">v2.0.0</strong> — вышла <strong class="ver-new" id="updLatestVer">v2.0.0</strong>
+            У вас <strong id="updCurrentVer">v1.3.0</strong> — вышла <strong class="ver-new" id="updLatestVer">v1.3.0</strong>
           </p>
         </div>
       </div>
@@ -658,8 +674,8 @@
     <div class="settings-box">
       <div class="settings-head">
         <div>
-          <h3>Настройки AetherIDE v2.0.0</h3>
-          <p>Режимы, помощь Java, AetherWave и оформление</p>
+          <h3>Настройки AetherIDE v1.3.0</h3>
+          <p>Режимы, помощь Java, AetherWave, звуки клавиш и оформление</p>
         </div>
         <button class="subtle-icon-btn" id="closeSettingsBtn">✕</button>
       </div>
@@ -680,6 +696,15 @@
             <button class="ui-chip active" data-set-skill="intermediate">⚡ Средний</button>
             <button class="ui-chip" data-set-skill="pro">🛡 Профи</button>
             <button class="ui-chip" id="reopenQuizBtn">Пройти опрос</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <label>Звук механической клавиатуры (ASMR • 0 КБ)</label>
+          <div class="chip-row">
+            <button class="ui-chip active" data-keysound="off">🔇 Выкл</button>
+            <button class="ui-chip" data-keysound="thock">⌨ Thock (Мягкий)</button>
+            <button class="ui-chip" data-keysound="ice">❄ Ice Click</button>
           </div>
         </div>
 
@@ -722,6 +747,7 @@
   <script src="analyzer.js" defer></script>
   <script src="assist.js" defer></script>
   <script src="musicPlayer.js" defer></script>
+  <script src="extras.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

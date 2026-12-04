@@ -223,7 +223,7 @@ function downloadCfrDecompiler(userDataDir) {
     new Promise((resolve, reject) => {
       if (redirects <= 0) return reject(new Error("Слишком много перенаправлений"));
       https
-        .get(url, { headers: { "User-Agent": "AetherIDE/2.0.0" }, timeout: 25000 }, (res) => {
+        .get(url, { headers: { "User-Agent": "AetherIDE/1.3.0" }, timeout: 25000 }, (res) => {
           if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
             res.resume();
             return resolve(download(res.headers.location, redirects - 1));

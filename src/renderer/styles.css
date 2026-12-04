@@ -1487,7 +1487,7 @@ body.platform-mac .win-controls { display: none; }
   .code-minimap, .editor-crumb-bar { display: none !important; }
 }
 
-/* ==================== V2.0 PRO ANIMATED AETHERDEV.PRO BANNER ==================== */
+/* ==================== V1.3 PRO ANIMATED AETHERDEV.PRO BANNER ==================== */
 .studio-banner {
   position: relative;
   overflow: hidden;
@@ -1495,11 +1495,11 @@ body.platform-mac .win-controls { display: none; }
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 10px 14px;
+  padding: 11px 15px;
   border-radius: var(--radius-panel);
-  background: linear-gradient(125deg, rgba(16, 25, 44, 0.94), rgba(11, 17, 30, 0.94) 55%, rgba(28, 45, 78, 0.88));
-  border: 1px solid rgba(147, 197, 253, 0.3);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(226, 238, 255, 0.16);
+  background: linear-gradient(125deg, rgba(16, 26, 48, 0.96), rgba(9, 14, 26, 0.96) 52%, rgba(28, 48, 86, 0.92));
+  border: 1px solid rgba(147, 197, 253, 0.36);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), 0 0 26px rgba(91, 141, 239, 0.16), inset 0 1px 0 rgba(226, 238, 255, 0.22);
   flex-shrink: 0;
   animation: fadeInSoft 0.25s ease;
 }
@@ -1508,12 +1508,40 @@ body.platform-mac .win-controls { display: none; }
   position: absolute;
   top: -120%;
   left: -40%;
-  width: 60%;
+  width: 55%;
   height: 340%;
-  background: linear-gradient(110deg, transparent 35%, rgba(147, 197, 253, 0.14) 50%, transparent 65%);
+  background: linear-gradient(110deg, transparent 32%, rgba(191, 219, 254, 0.17) 50%, transparent 68%);
   transform: rotate(18deg);
-  animation: bannerSweep 5.5s ease-in-out infinite;
+  animation: bannerSweep 5.2s ease-in-out infinite;
   pointer-events: none;
+}
+.studio-banner-orbit {
+  position: absolute;
+  right: 110px;
+  top: -55px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(91, 141, 239, 0.28), transparent 68%);
+  pointer-events: none;
+  animation: orbitFloat 6s ease-in-out infinite alternate;
+}
+@keyframes orbitFloat {
+  from { transform: translate(0, 0) scale(0.95); }
+  to { transform: translate(-24px, 14px) scale(1.12); }
+}
+.studio-banner-spark {
+  position: absolute;
+  font-size: 11px;
+  color: rgba(191, 219, 254, 0.45);
+  pointer-events: none;
+  animation: sparkTwinkle 3.4s ease-in-out infinite alternate;
+}
+.studio-banner-spark.s1 { right: 245px; top: 8px; }
+.studio-banner-spark.s2 { right: 218px; bottom: 7px; animation-delay: 1.4s; font-size: 10px; }
+@keyframes sparkTwinkle {
+  from { opacity: 0.2; transform: scale(0.85) rotate(0deg); }
+  to { opacity: 0.85; transform: scale(1.18) rotate(20deg); }
 }
 @keyframes bannerSweep {
   0% { left: -65%; }
@@ -1522,19 +1550,35 @@ body.platform-mac .win-controls { display: none; }
 body.mode-work .studio-banner,
 body.mode-minimal .studio-banner { display: none !important; }
 
-.studio-banner-left { display: flex; align-items: center; gap: 12px; min-width: 0; position: relative; z-index: 2; }
+.studio-banner-left { display: flex; align-items: center; gap: 13px; min-width: 0; position: relative; z-index: 2; }
+.studio-banner-logo-box { position: relative; flex-shrink: 0; }
 .studio-banner-logo {
-  width: 38px; height: 38px; border-radius: 11px; object-fit: cover;
-  border: 1px solid rgba(191, 219, 254, 0.36);
-  box-shadow: 0 0 18px rgba(91, 141, 239, 0.4);
-  flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 12px; object-fit: cover; display: block;
+  border: 1px solid rgba(191, 219, 254, 0.42);
+  box-shadow: 0 0 22px rgba(91, 141, 239, 0.46);
 }
+.studio-logo-badge {
+  position: absolute; bottom: -4px; right: -5px;
+  padding: 1px 4px; border-radius: 5px;
+  font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em;
+  color: #05080f; background: linear-gradient(135deg, #e2e8f0, #93c5fd);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.studio-banner-copy { min-width: 0; transition: opacity 0.22s ease, transform 0.22s ease; }
+.studio-banner-copy.swapping { opacity: 0; transform: translateY(3px); }
 .studio-banner-eyebrow {
   display: flex; align-items: center; gap: 7px;
   font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
   color: var(--accent-bright);
-  margin-bottom: 2px;
+  margin-bottom: 3px;
 }
+.banner-dots { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.bdot {
+  width: 6px; height: 6px; border-radius: 99px;
+  background: rgba(147, 197, 253, 0.28);
+  transition: width 0.22s ease, background 0.22s ease;
+}
+.bdot.active { width: 16px; background: #93c5fd; box-shadow: 0 0 8px rgba(147, 197, 253, 0.7); }
 .banner-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: #60a5fa;
@@ -1545,24 +1589,25 @@ body.mode-minimal .studio-banner { display: none !important; }
   from { opacity: 0.5; transform: scale(0.85); }
   to { opacity: 1; transform: scale(1.2); }
 }
-.studio-banner-text { font-size: 12.5px; font-weight: 500; color: #eef3fb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-banner-text { font-size: 12.6px; font-weight: 500; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .studio-banner-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; position: relative; z-index: 2; }
 
 .banner-cta {
+  position: relative; overflow: hidden;
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 7px 14px; border-radius: 11px;
-  font-size: 12px; font-weight: 600; color: #fff;
+  padding: 8px 15px; border-radius: 11px;
+  font-size: 12px; font-weight: 700; color: #fff;
   background: linear-gradient(135deg, #5b8def, #3b82f6, #6366f1);
   background-size: 200% 200%;
   animation: gradShift 4s ease infinite;
-  box-shadow: 0 5px 18px rgba(91, 141, 239, 0.42);
+  box-shadow: 0 6px 20px rgba(91, 141, 239, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.26);
   transition: transform 0.14s, filter 0.14s;
 }
 @keyframes gradShift {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
-.banner-cta:hover { transform: translateY(-1px) scale(1.02); filter: brightness(1.08); }
+.banner-cta:hover { transform: translateY(-1px) scale(1.03); filter: brightness(1.1); }
 .cta-arrow { transition: transform 0.15s; }
 .banner-cta:hover .cta-arrow { transform: translate(2px, -2px); }
 
@@ -1715,6 +1760,55 @@ body.mode-minimal .studio-banner { display: none !important; }
   background: var(--ok-bg); color: var(--ok);
 }
 .srv-toggle-btn.off { background: rgba(148, 163, 184, 0.15); color: var(--text-soft); }
+
+/* ==================== V1.3 EXTRAS: BOOKMARKS, MOTD PREVIEW, STATS & POMODORO ==================== */
+.gutter-line { cursor: pointer; }
+.gutter-line:hover { color: var(--accent-bright); }
+.gutter-star {
+  font-size: 10px;
+  color: #93c5fd;
+  text-shadow: 0 0 8px rgba(147, 197, 253, 0.85);
+}
+.line-bg.has-bm { background: rgba(91, 141, 239, 0.12); border-left: 2px solid #93c5fd; }
+
+.mc-server-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: #0c0f16;
+  border: 1px solid rgba(191, 219, 254, 0.18);
+  margin: 8px 0;
+  font-family: var(--font-mono);
+}
+.mc-srv-icon {
+  width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  border: 1px solid rgba(147, 197, 253, 0.3);
+}
+.mc-srv-body { flex: 1; min-width: 0; }
+.mc-srv-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: #fff; margin-bottom: 3px;
+}
+.mc-srv-online { color: #94a3b8; font-size: 10.5px; }
+.mc-motd-line {
+  font-size: 11px; line-height: 1.38;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.stats-grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 7px 0;
+}
+.stat-tile {
+  padding: 8px 9px; border-radius: 10px;
+  background: rgba(7, 10, 17, 0.72); border: 1px solid var(--border);
+  text-align: center;
+}
+.stat-tile strong { display: block; font-size: 15px; color: var(--accent-bright); font-family: var(--font-mono); }
+.stat-tile span { font-size: 10.5px; color: var(--text-dim); }
+#pomodoroBtn.pomo-on { color: #93c5fd; background: rgba(91, 141, 239, 0.18); border-radius: 6px; }
+
 
 
 

@@ -1,7 +1,7 @@
 /**
  * AetherIDE Custom Winter Installer — Main Process (Zero Console, No Ugly NSIS)
  */
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -9,7 +9,7 @@ const https = require("https");
 const http = require("http");
 const { spawn, spawnSync } = require("child_process");
 
-const VERSION = "2.0.0";
+const VERSION = "1.3.0";
 const REPO = "pauc-java/AetherIDE";
 const DOWNLOAD_URL = `https://github.com/${REPO}/releases/download/v${VERSION}/AetherIDE-${VERSION}-Portable.exe`;
 
@@ -35,8 +35,8 @@ function getFreeDiskGB(targetPath) {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 780,
-    height: 510,
+    width: 840,
+    height: 550,
     resizable: false,
     maximizable: false,
     frame: false,
@@ -60,6 +60,7 @@ app.on("window-all-closed", () => app.quit());
 
 ipcMain.on("inst:minimize", () => win && win.minimize());
 ipcMain.on("inst:close", () => win && win.close());
+ipcMain.handle("inst:openSite", () => shell.openExternal("https://aetherdev.pro"));
 
 ipcMain.handle("inst:defaults", () => {
   const localDefault = path.join(process.env.LOCALAPPDATA || os.homedir(), "Programs", "AetherIDE");

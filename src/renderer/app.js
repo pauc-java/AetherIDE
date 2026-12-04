@@ -1,13 +1,12 @@
 /* ============================================================
-   AetherIDE v2.0.0 — Studio Edition Renderer (Aetherdev.pro)
+   AetherIDE v1.3.0 — Studio Edition Renderer (Aetherdev.pro)
    Full Feature Set:
-    - Plugin & Class Renamer (Project-wide + .java/.kt file rename)
-    - Plugin Antivirus / Malware Scanner (Force-OP, RCE, Webhooks, Infection)
-    - Real .jar / .class Decompiler (CFR 0.152 + JDK javap)
+    - Plugin & Class Renamer + Antivirus + Real CFR/javap Decompiler
     - Local Minecraft Server & /plugins Manager + Live Console
     - AetherWave ("Моя Волна") Zero-Registration Built-in Music Player
-    - Animated Aetherdev.pro Promo Banner + Code Minimap + Breadcrumbs
-    - Real Desktop FS + Plugin Creator + GitHub Publisher + Illustrated Wiki
+    - Rotating Aetherdev.pro Studio Banner + Code Snapshot PNG Export
+    - Minecraft MOTD Live Preview + ItemStack Builder + Bookmarks
+    - Coding Session Timer + Pomodoro + Mechanical Key Sound (0 KB)
    ============================================================ */
 
 (function () {
@@ -136,7 +135,7 @@
       onLog() {}, onExit() {}
     },
     music: { async pickTracks() { return []; } },
-    update: { async check() { return { currentVersion: "2.0.0", latestVersion: "2.0.0", updateAvailable: false }; } },
+    update: { async check() { return { currentVersion: "1.3.0", latestVersion: "1.3.0", updateAvailable: false }; } },
     openExternal(url) { window.open(url, "_blank"); }
   };
 
@@ -145,6 +144,7 @@
   const Wiki = window.AetherWiki;
   const Assist = window.AetherAssist;
   const Wave = window.AetherWave;
+  const Extras = window.AetherExtras;
 
   const INITIAL_FILES = {
     "src/main/java/aether/dev/pro/AeFunSettings.java": {
@@ -296,6 +296,16 @@ pluginManagement {
     fontSize: 13.3,
     showMinimap: true,
     autoCloseBrackets: true,
+    bookmarks: {},
+    keySound: localStorage.getItem("aether_keysound") || "off",
+    bannerSlide: 0,
+    sessionSec: 0,
+    typedChars: 0,
+    pomodoro: { active: false, leftSec: 1500 },
+    motd: {
+      l1: "&#93c5fd&lAETHERDEV &8» &fЗимний сезон &b1.21.4 &7[Открытие!]",
+      l2: "&#5b8def✦ &7Новые данжи, боссы и квесты • &faetherdev.pro"
+    },
     wikiQuery: "",
     wikiCategory: "Все",
     activeWikiArticle: null,
@@ -306,11 +316,11 @@ pluginManagement {
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "❄ AetherIDE v2.0.0 — Studio Edition (Ренеймер • Антивирус • Декомпилятор • Сервер • AetherWave)" },
+      { type: "info", text: "❄ AetherIDE v1.3.0 — Studio Edition (Ренеймер • Антивирус • CFR • Сервер • AetherWave • MOTD)" },
       { type: "dim", text: "Официальная студия: https://aetherdev.pro • Репозиторий: pauc-java/AetherIDE" }
     ],
     updateInfo: null,
-    currentVersion: "2.0.0",
+    currentVersion: "1.3.0",
     callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
@@ -1751,8 +1761,79 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       });
     } else if (state.view === "helpers") {
       const mm = state.mm;
-      const tagStr = `<gradient:${mm.c1}:${mm.c2}>${mm.bold ? "<bold>" : ""}${mm.text}${mm.bold ? "</bold>" : ""}</gradient>`;
+      const allSrcFiles = Object.values(state.files).filter((f) => !f.isDecompiled);
+      const totalLines = allSrcFiles.reduce((acc, f) => acc + (f.content || "").split("\n").length, 0);
+      const mins = Math.floor(state.sessionSec / 60);
       sidebarBody.innerHTML = `
+        <div class="clean-card">
+          <h4>Быстрые инструменты v1.3</h4>
+          <div class="btn-row">
+            <button class="pill-btn-soft" id="studioOpenRenameBtn">⇄ Ренеймер</button>
+            <button class="pill-btn-soft" id="studioOpenSecBtn">🛡 Антивирус</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="pill-btn-soft" id="studioOpenSrvBtn">🖥 Сервер</button>
+            <button class="pill-btn-soft" id="studioOpenGhBtn">🚀 GitHub</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="pill-btn-soft" id="studioSnapBtn">📷 Скрин кода</button>
+            <button class="pill-btn-soft" id="studioNewPluginBtn">✦ Новый плагин</button>
+          </div>
+        </div>
+
+        <div class="clean-card">
+          <h4><span>📊 Проект и Pomodoro</span><span class="frost-badge">${state.pomodoro.active ? "🍅 Фокус" : `${mins} мин`}</span></h4>
+          <div class="stats-grid-2">
+            <div class="stat-tile"><strong>${allSrcFiles.length}</strong><span>Файлов</span></div>
+            <div class="stat-tile"><strong>${totalLines}</strong><span>Строк кода</span></div>
+            <div class="stat-tile"><strong>${state.typedChars}</strong><span>Символов за сессию</span></div>
+            <div class="stat-tile"><strong>${Object.values(state.bookmarks).reduce((a, s) => a + s.size, 0)}</strong><span>Закладок ★</span></div>
+          </div>
+          <button class="pill-btn-soft" id="studioPomoBtn">${state.pomodoro.active ? "⏹ Остановить Pomodoro" : "🍅 Старт Pomodoro (25 мин фокуса)"}</button>
+        </div>
+
+        <div class="clean-card">
+          <h4>🎨 Конструктор MOTD сервера</h4>
+          <div class="mc-server-preview">
+            <img src="../../assets/aetherdev-logo.jpg" class="mc-srv-icon" alt="Server" />
+            <div class="mc-srv-body">
+              <div class="mc-srv-top"><strong>Minecraft Server</strong><span class="mc-srv-online">142/500 📶</span></div>
+              <div class="mc-motd-line" id="motdPrev1">${Extras ? Extras.renderMcMotdLine(state.motd.l1) : ""}</div>
+              <div class="mc-motd-line" id="motdPrev2">${Extras ? Extras.renderMcMotdLine(state.motd.l2) : ""}</div>
+            </div>
+          </div>
+          <input class="clean-input" id="motdL1Input" value="${escapeHtml(state.motd.l1)}" placeholder="Строка 1 (&b, &#93c5fd, &l...)" />
+          <input class="clean-input" id="motdL2Input" value="${escapeHtml(state.motd.l2)}" placeholder="Строка 2..." style="margin-top:5px;" />
+          <div class="btn-row" style="margin-top:6px;">
+            ${(Extras ? Extras.MOTD_PRESETS : []).map((p, i) => `<button class="pill-btn-soft" data-motd-preset="${i}" style="font-size:10.5px;padding:5px;">${p.name.split(" ")[0]}</button>`).join("")}
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="pill-btn-soft" id="motdCopyBtn">Копировать MOTD</button>
+            <button class="pill-btn-soft" id="motdApplySrvBtn">В сервер</button>
+          </div>
+        </div>
+
+        <div class="clean-card">
+          <h4>⚔ Конструктор ItemStack (Paper)</h4>
+          <div class="btn-row">
+            <select class="clean-select" id="isMatSel">
+              <option value="DIAMOND_SWORD">DIAMOND_SWORD</option>
+              <option value="NETHERITE_SWORD">NETHERITE_SWORD</option>
+              <option value="NETHER_STAR">NETHER_STAR</option>
+              <option value="TOTEM_OF_UNDYING">TOTEM_OF_UNDYING</option>
+              <option value="ENCHANTED_BOOK">ENCHANTED_BOOK</option>
+              <option value="DIAMOND">DIAMOND</option>
+            </select>
+            <input class="clean-input" id="isCmdInp" type="number" placeholder="CMD (0)" value="1001" style="max-width:86px;" />
+          </div>
+          <input class="clean-input" id="isNameInp" value="Ледяной Клинок Aether" style="margin-top:5px;" placeholder="Название предмета" />
+          <input class="clean-input" id="isLoreInp" value="Создано в AetherIDE • aetherdev.pro" style="margin-top:5px;" placeholder="Описание (Lore)" />
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin:6px 0;cursor:pointer;">
+            <input type="checkbox" id="isGlowChk" checked /> Эффект свечения (Hide Enchants)
+          </label>
+          <button class="pill-btn-soft" id="isInsertBtn">⚡ Вставить ItemStack в Java</button>
+        </div>
+
         <div class="clean-card">
           <h4>▦ Дизайнер GUI-меню Minecraft</h4>
           <p>Визуальная сетка сундука (27 / 54 слота) с автогенерацией Java-кода.</p>
@@ -1787,19 +1868,6 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         </div>
 
         <div class="clean-card">
-          <h4>Быстрые инструменты v2.0</h4>
-          <div class="btn-row">
-            <button class="pill-btn-soft" id="studioOpenRenameBtn">⇄ Ренеймер</button>
-            <button class="pill-btn-soft" id="studioOpenSecBtn">🛡 Антивирус</button>
-          </div>
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="pill-btn-soft" id="studioOpenSrvBtn">🖥 Сервер</button>
-            <button class="pill-btn-soft" id="studioOpenGhBtn">🚀 GitHub</button>
-          </div>
-          <button class="pill-btn-soft" id="studioNewPluginBtn" style="margin-top:6px;">✦ Мастер нового плагина</button>
-        </div>
-
-        <div class="clean-card">
           <h4>Быстрые шаблоны файлов</h4>
           <div class="option-row" data-tpl="listener"><span>SettingsListener.java</span><span class="muted-tag">Java</span></div>
           <div class="option-row" data-tpl="command"><span>AetherCommand.java</span><span class="muted-tag">Java</span></div>
@@ -1812,6 +1880,45 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       document.getElementById("studioOpenSrvBtn").addEventListener("click", () => switchSidebar("server"));
       document.getElementById("studioOpenGhBtn").addEventListener("click", () => switchSidebar("github"));
       document.getElementById("studioNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
+      document.getElementById("studioSnapBtn").addEventListener("click", () => exportActiveCodeSnapshot());
+      document.getElementById("studioPomoBtn").addEventListener("click", () => togglePomodoro());
+
+      const updateMotdPrev = () => {
+        state.motd.l1 = document.getElementById("motdL1Input").value;
+        state.motd.l2 = document.getElementById("motdL2Input").value;
+        if (Extras) {
+          document.getElementById("motdPrev1").innerHTML = Extras.renderMcMotdLine(state.motd.l1);
+          document.getElementById("motdPrev2").innerHTML = Extras.renderMcMotdLine(state.motd.l2);
+        }
+      };
+      document.getElementById("motdL1Input").addEventListener("input", updateMotdPrev);
+      document.getElementById("motdL2Input").addEventListener("input", updateMotdPrev);
+      document.getElementById("motdCopyBtn").addEventListener("click", () => {
+        if (!Extras) return;
+        const val = Extras.toServerPropertiesMotd(state.motd.l1, state.motd.l2);
+        navigator.clipboard && navigator.clipboard.writeText(val);
+        notify("MOTD для server.properties скопирован!");
+      });
+      document.getElementById("motdApplySrvBtn").addEventListener("click", async () => {
+        if (!state.serverInfo || !api.isDesktop) return notify("Сначала подключите папку сервера в панели Сервера");
+        const val = Extras.toServerPropertiesMotd(state.motd.l1, state.motd.l2);
+        state.serverInfo = await api.server.saveSettings({
+          serverDir: state.serverInfo.serverDir,
+          properties: { ...state.serverInfo.properties, motd: val }
+        });
+        notify("MOTD записан в server.properties подключённого сервера!");
+      });
+      document.getElementById("isInsertBtn").addEventListener("click", () => {
+        if (!Extras) return;
+        const code = Extras.buildItemStackCode({
+          material: document.getElementById("isMatSel").value,
+          displayName: document.getElementById("isNameInp").value,
+          lore: document.getElementById("isLoreInp").value,
+          cmd: document.getElementById("isCmdInp").value,
+          glow: document.getElementById("isGlowChk").checked
+        });
+        insertTextAtCursor(code);
+      });
 
       document.getElementById("openGuiDesignerSideBtn").addEventListener("click", () => {
         renderGuiGrid();
@@ -1887,10 +1994,12 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     let g = "";
     let m = "";
     let mm = "";
+    const bmSet = state.bookmarks[file.id];
     for (let i = 1; i <= lineCount; i++) {
       const s = sevMap[i];
-      g += `<div class="gutter-line ${i === state.activeLine ? "active-line" : ""}">${s === "error" ? `<span class="gutter-dot err"></span>` : s === "warning" ? `<span class="gutter-dot warn"></span>` : ""}<span>${i}</span></div>`;
-      const cls = ["line-bg", s === "error" ? "has-err" : s === "warning" ? "has-warn" : i === state.activeLine ? "active" : "", flashLine === i ? "flash-jump" : ""].filter(Boolean).join(" ");
+      const hasBm = bmSet && bmSet.has(i);
+      g += `<div class="gutter-line ${i === state.activeLine ? "active-line" : ""} ${hasBm ? "bookmarked" : ""}" data-toggle-bm="${i}" title="Кликните, чтобы поставить/убрать закладку ★">${hasBm ? `<span class="gutter-star">★</span>` : s === "error" ? `<span class="gutter-dot err"></span>` : s === "warning" ? `<span class="gutter-dot warn"></span>` : ""}<span>${i}</span></div>`;
+      const cls = ["line-bg", s === "error" ? "has-err" : s === "warning" ? "has-warn" : hasBm ? "has-bm" : i === state.activeLine ? "active" : "", flashLine === i ? "flash-jump" : ""].filter(Boolean).join(" ");
       m += `<div class="${cls}"></div>`;
       if (state.showMinimap && i <= 140) {
         const text = rawLines[i - 1] || "";
@@ -1901,10 +2010,45 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     }
     editorGutter.innerHTML = g;
     lineMarkers.innerHTML = m;
+    const bmBtn = document.getElementById("nextBookmarkBtn");
+    if (bmBtn) bmBtn.textContent = `★ ${bmSet ? bmSet.size : 0}`;
     if (codeMinimap) {
       codeMinimap.classList.toggle("hidden", !state.showMinimap);
       if (state.showMinimap) codeMinimap.innerHTML = mm;
     }
+  }
+
+  function exportActiveCodeSnapshot() {
+    const file = state.files[state.activeTab];
+    if (!file || !Extras) return;
+    const selStart = codeInput.selectionStart || 0;
+    const selEnd = codeInput.selectionEnd || 0;
+    const snippet = selEnd > selStart ? codeInput.value.slice(selStart, selEnd) : file.content;
+    Extras.exportCodeSnapshotPng(snippet, file.name, state.projectName);
+    notify("📷 PNG-карточка кода сохранена (и скопирована в буфер)!");
+  }
+
+  function jumpNextBookmark() {
+    const file = state.files[state.activeTab];
+    if (!file) return;
+    const bmSet = state.bookmarks[file.id];
+    if (!bmSet || bmSet.size === 0) return notify("Кликните по номеру строки слева, чтобы поставить закладку ★");
+    const sorted = [...bmSet].sort((a, b) => a - b);
+    const next = sorted.find((ln) => ln > state.activeLine) || sorted[0];
+    jumpToLine(file.id, next);
+  }
+
+  function togglePomodoro() {
+    state.pomodoro.active = !state.pomodoro.active;
+    if (state.pomodoro.active) {
+      if (state.pomodoro.leftSec <= 0) state.pomodoro.leftSec = 1500;
+      notify("🍅 Pomodoro запущен: 25 минут глубокого фокуса!");
+    } else {
+      notify("Pomodoro поставлен на паузу");
+    }
+    const pb = document.getElementById("pomodoroBtn");
+    if (pb) pb.classList.toggle("pomo-on", state.pomodoro.active);
+    if (state.view === "helpers") renderSidebar();
   }
 
   function syncScroll() {
@@ -2104,6 +2248,10 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       { label: "Декомпилировать и проверить .jar плагин с ПК", tag: "Декомпилятор", run: () => openAndInspectRealJar() },
       { label: "Подключить папку Minecraft сервера (/plugins и консоль)", tag: "Сервер", run: () => pickAndOpenServerFolder() },
       { label: "AetherWave — Включить музыку «Моя волна» (без входа)", tag: "Музыка", run: () => { switchSidebar("music"); if (!Wave.isPlaying) Wave.toggle(); } },
+      { label: "📷 Сделать красивый PNG-скриншот кода (для Telegram/Discord)", tag: "Скрин", run: () => exportActiveCodeSnapshot() },
+      { label: "🎨 Конструктор MOTD сервера (живое превью)", tag: "Студия", run: () => switchSidebar("helpers") },
+      { label: "🍅 Запустить / остановить Pomodoro-таймер (25 мин)", tag: "Фокус", run: () => togglePomodoro() },
+      { label: "★ Перейти к следующей закладке в файле (Ctrl+B)", tag: "Закладки", run: () => jumpNextBookmark() },
       { label: "Открыть дизайнер GUI-меню Minecraft", tag: "GUI", run: () => { renderGuiGrid(); toggleModal("guiDesignerModal", true); } },
       { label: "Опубликовать плагин на GitHub", tag: "GitHub", run: () => switchSidebar("github") },
       { label: "Исправить все ошибки в файле", tag: "Quick-Fix", run: () => applyAllFixesInActiveFile() },
@@ -2189,6 +2337,10 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   codeInput.addEventListener("click", () => { updateCursorPosition(); closeCallPopup(); });
   codeInput.addEventListener("keyup", (e) => { if (!["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(e.key)) updateCursorPosition(); });
   codeInput.addEventListener("keydown", (e) => {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) {
+      state.typedChars++;
+      if (Extras && state.keySound !== "off") Extras.playKeySound(state.keySound);
+    }
     if (state.callPopup.open) {
       if (e.key === "ArrowDown") { e.preventDefault(); state.callPopup.selected = (state.callPopup.selected + 1) % state.callPopup.items.length; renderCallPopup(); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); state.callPopup.selected = (state.callPopup.selected - 1 + state.callPopup.items.length) % state.callPopup.items.length; renderCallPopup(); return; }
@@ -2383,6 +2535,44 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       return;
     }
 
+    const bmLine = e.target.closest("[data-toggle-bm]");
+    if (bmLine && state.activeTab) {
+      const ln = Number(bmLine.dataset.toggleBm);
+      if (!state.bookmarks[state.activeTab]) state.bookmarks[state.activeTab] = new Set();
+      const set = state.bookmarks[state.activeTab];
+      if (set.has(ln)) set.delete(ln);
+      else set.add(ln);
+      renderGutterAndMarkers();
+      return;
+    }
+
+    const bSlide = e.target.closest("[data-banner-slide]");
+    if (bSlide) {
+      applyBannerSlide(Number(bSlide.dataset.bannerSlide));
+      return;
+    }
+
+    const mPreset = e.target.closest("[data-motd-preset]");
+    if (mPreset && Extras) {
+      const pr = Extras.MOTD_PRESETS[Number(mPreset.dataset.motdPreset)];
+      if (pr) {
+        state.motd.l1 = pr.l1;
+        state.motd.l2 = pr.l2;
+        renderSidebar();
+      }
+      return;
+    }
+
+    const ksBtn = e.target.closest("[data-keysound]");
+    if (ksBtn) {
+      state.keySound = ksBtn.dataset.keysound;
+      try { localStorage.setItem("aether_keysound", state.keySound); } catch {}
+      document.querySelectorAll("[data-keysound]").forEach((b) => b.classList.toggle("active", b.dataset.keysound === state.keySound));
+      if (Extras && state.keySound !== "off") Extras.playKeySound(state.keySound);
+      notify(`Звук клавиш: ${state.keySound === "off" ? "Выкл" : state.keySound === "thock" ? "Thock" : "Ice Click"}`);
+      return;
+    }
+
     const evEl = e.target.closest("[data-insert-event]");
     if (evEl && Assist) {
       const ev = Assist.MINECRAFT_EVENTS.find((x) => x.id === evEl.dataset.insertEvent);
@@ -2567,7 +2757,70 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     document.body.classList.toggle("winter-on", state.winterMode);
   });
 
-  // v2.0.0 Studio Banner, Editor Controls, Live Server Console & AetherWave Music
+  // v1.3.0 Studio Rotating Banner, Code Snapshot, Bookmarks, Pomodoro, Key Sounds & Music
+  const bannerCopy = document.getElementById("studioBannerCopy");
+  const bannerBadge = document.getElementById("bannerBadge");
+  const bannerText = document.getElementById("bannerText");
+  const bannerCtaText = document.getElementById("bannerCtaText");
+
+  function applyBannerSlide(idx) {
+    if (!Extras || !Extras.STUDIO_SLIDES.length) return;
+    state.bannerSlide = ((idx % Extras.STUDIO_SLIDES.length) + Extras.STUDIO_SLIDES.length) % Extras.STUDIO_SLIDES.length;
+    const slide = Extras.STUDIO_SLIDES[state.bannerSlide];
+    if (bannerCopy) bannerCopy.classList.add("swapping");
+    setTimeout(() => {
+      if (bannerBadge) bannerBadge.textContent = slide.badge;
+      if (bannerText) bannerText.textContent = slide.text;
+      if (bannerCtaText) bannerCtaText.textContent = slide.cta;
+      document.querySelectorAll("[data-banner-slide]").forEach((d) =>
+        d.classList.toggle("active", Number(d.dataset.bannerSlide) === state.bannerSlide)
+      );
+      if (bannerCopy) bannerCopy.classList.remove("swapping");
+    }, 160);
+  }
+  setInterval(() => {
+    const sb = document.getElementById("studioBanner");
+    if (sb && !sb.classList.contains("hidden") && state.workMode === "lite") {
+      applyBannerSlide(state.bannerSlide + 1);
+    }
+  }, 6500);
+
+  const codeSnapBtn = document.getElementById("codeSnapBtn");
+  if (codeSnapBtn) codeSnapBtn.addEventListener("click", exportActiveCodeSnapshot);
+  const nextBookmarkBtn = document.getElementById("nextBookmarkBtn");
+  if (nextBookmarkBtn) nextBookmarkBtn.addEventListener("click", jumpNextBookmark);
+  const pomodoroBtn = document.getElementById("pomodoroBtn");
+  if (pomodoroBtn) pomodoroBtn.addEventListener("click", togglePomodoro);
+
+  // Sync saved key-sound button state
+  document.querySelectorAll("[data-keysound]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.keysound === state.keySound)
+  );
+
+  // Live 1s Session Timer & Pomodoro Tick
+  setInterval(() => {
+    state.sessionSec++;
+    const el = document.getElementById("pomodoroText");
+    if (state.pomodoro.active) {
+      state.pomodoro.leftSec--;
+      if (state.pomodoro.leftSec <= 0) {
+        state.pomodoro.active = false;
+        state.pomodoro.leftSec = 1500;
+        if (Extras) Extras.playBellChime();
+        const pb = document.getElementById("pomodoroBtn");
+        if (pb) pb.classList.remove("pomo-on");
+        notify("🎉 25 минут фокуса завершены! Сделайте перерыв 5 минут.");
+      }
+      const m = String(Math.floor(state.pomodoro.leftSec / 60)).padStart(2, "0");
+      const s = String(state.pomodoro.leftSec % 60).padStart(2, "0");
+      if (el) el.textContent = `🍅 ${m}:${s}`;
+    } else {
+      const m = String(Math.floor(state.sessionSec / 60)).padStart(2, "0");
+      const s = String(state.sessionSec % 60).padStart(2, "0");
+      if (el) el.textContent = `⏱ ${m}:${s}`;
+    }
+  }, 1000);
+
   const openSiteBtn = document.getElementById("openAetherdevSiteBtn");
   if (openSiteBtn) openSiteBtn.addEventListener("click", () => api && api.openExternal("https://aetherdev.pro"));
   const hideBannerBtn = document.getElementById("hideBannerBtn");
@@ -2733,6 +2986,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleModal("paletteModal", paletteModal.classList.contains("hidden")); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveActiveFile(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); jumpNextBookmark(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h") { e.preventDefault(); findBar.classList.toggle("hidden"); if (!findBar.classList.contains("hidden")) findQueryInput.focus(); return; }
     if (e.altKey && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); formatActiveFile(); return; }
     if (e.key === "Escape") {

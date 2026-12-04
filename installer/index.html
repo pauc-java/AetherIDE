@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>Установка AetherIDE — Aetherdev.pro</title>
+  <title>Установка AetherIDE v1.3.0 — Aetherdev.pro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -13,12 +13,35 @@
   <canvas id="snow"></canvas>
 
   <div class="shell">
-    <!-- Draggable Top Bar -->
+    <!-- Frost Icicle Rim -->
+    <svg class="icicles" viewBox="0 0 840 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 H840 V4 C815 4 806 10 801 18 C796 10 788 4 765 4 C710 4 668 6 620 5 C605 5 598 13 594 21 C590 12 584 5 562 5 C490 5 440 4 385 5 C370 5 362 11 358 17 C354 10 347 4 328 4 C255 4 195 5 135 4 C118 4 111 12 107 20 C102 12 95 4 75 4 C42 4 22 7 0 5 Z" fill="url(#instIce)" />
+      <defs>
+        <linearGradient id="instIce" x1="0" y1="0" x2="0" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#E2EEFF" stop-opacity="0.32" />
+          <stop offset="0.55" stop-color="#93C5FD" stop-opacity="0.14" />
+          <stop offset="1" stop-color="#5B8DEF" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Draggable Top Bar + Stepper -->
     <header class="bar">
       <div class="bar-brand">
         <img src="logo.jpg" alt="Aetherdev" class="bar-logo" />
-        <span>Aether<strong>IDE</strong> <small>Setup v2.0.0</small></span>
+        <span>Aether<strong>IDE</strong> <span class="ver-tag">v1.3.0</span></span>
       </div>
+
+      <div class="stepper no-drag" id="stepper">
+        <div class="st-item active" data-st="0"><span class="st-dot">1</span><span>Обзор</span></div>
+        <div class="st-line"></div>
+        <div class="st-item" data-st="1"><span class="st-dot">2</span><span>Путь</span></div>
+        <div class="st-line"></div>
+        <div class="st-item" data-st="2"><span class="st-dot">3</span><span>Установка</span></div>
+        <div class="st-line"></div>
+        <div class="st-item" data-st="3"><span class="st-dot">4</span><span>Готово</span></div>
+      </div>
+
       <div class="bar-controls no-drag">
         <button id="minBtn" title="Свернуть">—</button>
         <button id="closeBtn" class="close" title="Закрыть">×</button>
@@ -29,27 +52,46 @@
     <section class="step active" id="stepWelcome">
       <div class="hero">
         <div class="hero-left">
-          <span class="pill">❄ Winter Edition • Aetherdev.pro</span>
-          <h1>Добро пожаловать в <span>AetherIDE</span></h1>
+          <span class="pill"><span class="pill-dot"></span> Studio Edition v1.3.0 • Aetherdev.pro</span>
+          <h1>Новая среда для <span>Minecraft &amp; Java</span> плагинов</h1>
           <p>
-            Современная среда разработки для создания, сборки, анализа и публикации Minecraft &amp; Java плагинов — без консольных окон и лишнего шума.
+            Быстрая нативная IDE в фирменном зимнем стиле студии Aetherdev — без консольных окон, с декомпилятором, антивирусом плагинов, менеджером сервера и музыкой.
           </p>
-          <div class="features">
-            <div class="feat">⇄ Ренеймер плагинов и классов + Декомпилятор .jar (CFR)</div>
-            <div class="feat">🛡 Антивирус плагинов (Force-OP, RCE, вебхуки)</div>
-            <div class="feat">🖥 Менеджер сервера, /plugins и живая консоль</div>
-            <div class="feat">♫ Музыка AetherWave («Моя волна» без регистрации)</div>
+          <div class="features-grid">
+            <div class="feat">
+              <span class="feat-ico">⇄</span>
+              <div><strong>Ренеймер и Декомпилятор</strong><small>Переименование классов и CFR / javap</small></div>
+            </div>
+            <div class="feat">
+              <span class="feat-ico">🛡</span>
+              <div><strong>Антивирус плагинов</strong><small>Поиск Force-OP, RCE и вебхуков</small></div>
+            </div>
+            <div class="feat">
+              <span class="feat-ico">🖥</span>
+              <div><strong>Менеджер сервера</strong><small>/plugins, MOTD, Aikar и консоль</small></div>
+            </div>
+            <div class="feat">
+              <span class="feat-ico">♫</span>
+              <div><strong>Музыка AetherWave</strong><small>«Моя волна» без регистрации</small></div>
+            </div>
           </div>
         </div>
+
         <div class="hero-right">
-          <div class="logo-card">
-            <img src="logo.jpg" alt="Aetherdev Studio" />
-            <div class="logo-caption">Aetherdev Studio</div>
+          <div class="logo-card-wrap" id="tiltCard">
+            <div class="logo-card-glow"></div>
+            <div class="logo-card">
+              <div class="logo-sheen"></div>
+              <img src="logo.jpg" alt="Aetherdev Studio" />
+              <div class="logo-caption">Aetherdev Studio</div>
+              <div class="logo-sub">Windows x64 • Winter UI</div>
+            </div>
           </div>
         </div>
       </div>
+
       <footer class="actions">
-        <span class="foot-note">Windows x64 • Бесплатная лицензия MIT</span>
+        <button class="site-link-btn" id="openSiteWelcomeBtn">🌐 aetherdev.pro ↗</button>
         <button class="btn-primary" id="toConfigBtn">Настроить установку →</button>
       </footer>
     </section>
@@ -57,52 +99,80 @@
     <!-- STEP 2: CONFIG -->
     <section class="step" id="stepConfig">
       <div class="content-pad">
-        <h2>Параметры установки</h2>
-        <p class="sub">Выберите папку для AetherIDE и необходимые ярлыки</p>
+        <div class="section-head">
+          <div>
+            <h2>Параметры установки</h2>
+            <p class="sub">Выберите папку для AetherIDE v1.3.0 и удобные системные интеграции</p>
+          </div>
+          <span class="size-badge">~105 МБ</span>
+        </div>
 
         <div class="card">
           <label class="label">Папка установки</label>
           <div class="path-row">
             <input type="text" id="installDirInput" value="C:\Program Files\AetherIDE" />
-            <button class="btn-soft" id="browseBtn">Обзор...</button>
+            <button class="btn-soft" id="browseBtn">📁 Обзор...</button>
           </div>
           <div class="space-info">
-            <span>Требуется: ~105 МБ</span>
+            <span>Устанавливаемая версия: <strong>AetherIDE v1.3.0</strong></span>
             <span>Свободно на диске: <strong id="freeSpaceText">—</strong> ГБ</span>
           </div>
         </div>
 
         <div class="checks">
-          <label class="check-tile"><input type="checkbox" id="chkDesktop" checked /> Создать ярлык на рабочем столе</label>
-          <label class="check-tile"><input type="checkbox" id="chkStartMenu" checked /> Добавить AetherIDE в меню «Пуск»</label>
-          <label class="check-tile"><input type="checkbox" id="chkProjects" checked /> Создать папку проектов внутри AetherIDE</label>
+          <label class="check-tile">
+            <input type="checkbox" id="chkDesktop" checked />
+            <div><strong>Ярлык на рабочем столе</strong><small>Быстрый запуск AetherIDE с иконкой студии</small></div>
+          </label>
+          <label class="check-tile">
+            <input type="checkbox" id="chkStartMenu" checked />
+            <div><strong>Меню «Пуск» Windows</strong><small>Регистрация в поиске Windows и списке программ</small></div>
+          </label>
+          <label class="check-tile">
+            <input type="checkbox" id="chkProjects" checked />
+            <div><strong>Папка проектов внутри AetherIDE</strong><small>Создаст подпапку Projects для новых плагинов</small></div>
+          </label>
         </div>
       </div>
       <footer class="actions">
         <button class="btn-soft" id="backWelcomeBtn">← Назад</button>
-        <button class="btn-primary" id="startInstallBtn">Установить AetherIDE</button>
+        <button class="btn-primary" id="startInstallBtn">✦ Установить AetherIDE v1.3.0</button>
       </footer>
     </section>
 
     <!-- STEP 3: PROGRESS -->
     <section class="step" id="stepProgress">
       <div class="center-stage">
-        <img src="logo.jpg" alt="AetherIDE" class="pulse-logo" />
-        <h2 id="progTitle">Установка AetherIDE v2.0.0...</h2>
+        <div class="orbit-wrap">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring orbit-ring-2"></div>
+          <img src="logo.jpg" alt="AetherIDE" class="pulse-logo" />
+        </div>
+
+        <h2 id="progTitle">Установка AetherIDE v1.3.0...</h2>
         <p class="sub" id="progDetail">Подготовка файлов...</p>
 
         <div class="progress-wrap">
           <div class="progress-track">
             <div class="progress-fill" id="progFill"></div>
           </div>
-          <div class="progress-pct" id="progPct">0%</div>
+          <div class="progress-meta">
+            <span id="progStageTag">Инициализация</span>
+            <span class="progress-pct" id="progPct">0%</span>
+          </div>
+        </div>
+
+        <div class="stage-log" id="stageLog">
+          <div class="slog active" id="slog1">● Проверка папки и прав записи</div>
+          <div class="slog" id="slog2">○ Загрузка и распаковка пакета AetherIDE v1.3.0</div>
+          <div class="slog" id="slog3">○ Создание ярлыков и регистрация в Windows</div>
         </div>
 
         <p class="err-box hidden" id="progError"></p>
       </div>
       <footer class="actions">
         <span class="foot-note">Aetherdev.pro • Пожалуйста, не закрывайте окно</span>
-        <button class="btn-soft hidden" id="retryBtn">Повторить</button>
+        <button class="btn-soft hidden" id="retryBtn">↻ Повторить</button>
       </footer>
     </section>
 
@@ -110,12 +180,22 @@
     <section class="step" id="stepDone">
       <div class="center-stage">
         <div class="done-badge">✓</div>
-        <h2>AetherIDE успешно установлена!</h2>
+        <h2>AetherIDE v1.3.0 готова к работе!</h2>
         <p class="sub" id="donePathText">Установлено в C:\Program Files\AetherIDE</p>
+
+        <div class="done-summary">
+          <div class="done-chip">❄ Зимняя тема &amp; 3 режима</div>
+          <div class="done-chip">🛡 Антивирус и CFR декомпилятор</div>
+          <div class="done-chip">♫ AetherWave музыка</div>
+        </div>
+
         <p class="note-banner hidden" id="fallbackBanner"></p>
       </div>
       <footer class="actions">
-        <button class="btn-soft" id="finishCloseBtn">Закрыть</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="site-link-btn" id="openSiteDoneBtn">🌐 aetherdev.pro ↗</button>
+          <button class="btn-soft" id="finishCloseBtn">Закрыть</button>
+        </div>
         <button class="btn-primary" id="launchNowBtn">✦ Запустить AetherIDE</button>
       </footer>
     </section>
