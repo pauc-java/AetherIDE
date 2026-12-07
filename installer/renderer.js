@@ -67,7 +67,7 @@
       el.textContent = `${state === "done" ? "✓" : state === "active" ? "●" : "○"} ${text}`;
     };
     set(s1, percent >= 15 ? "done" : "active", "Проверка папки и прав записи");
-    set(s2, percent >= 86 ? "done" : percent >= 15 ? "active" : "", "Загрузка и распаковка пакета AetherIDE v1.3.0");
+    set(s2, percent >= 86 ? "done" : percent >= 15 ? "active" : "", "Загрузка и распаковка пакета AetherIDE v1.4.0");
     set(s3, percent >= 100 ? "done" : percent >= 86 ? "active" : "", "Создание ярлыков и регистрация в Windows");
   }
 

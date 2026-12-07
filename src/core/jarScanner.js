@@ -1,8 +1,8 @@
 /**
- * AetherIDE v2.0.0 Core — Real Minecraft Plugin Antivirus / Malware Scanner & Decompiler
- * - Scans .jar binary class constant pools & source files for Force-OP, Webhooks, RCE, Jar-Infection, Obfuscation
- * - Decompiles any .class inside a .jar using either downloaded CFR Java Decompiler (true Java source!)
- *   or built-in JDK javap disassembler (zero external deps!)
+ * AetherIDE v1.4.0 Core — Real Plugin Antivirus, Auto-CFR Java Decompiler & Full Project Exporter
+ * - Scans .jar binary .class constant pools & source files for malware (Force-OP, RCE, Webhooks, Fractureiser, etc.)
+ * - Auto-downloads CFR 0.152 Java Decompiler on demand to produce 100% clean readable Java source
+ * - Exports an entire .jar plugin straight into an editable, rebuildable project folder!
  */
 const fs = require("fs");
 const path = require("path");
@@ -10,16 +10,20 @@ const os = require("os");
 const https = require("https");
 const { spawnSync } = require("child_process");
 const { detectInstalledJdks } = require("./jdkDetector");
+const { scanProjectTree } = require("./projectFs");
 
 const CFR_VERSION = "0.152";
-const CFR_DOWNLOAD_URL = `https://github.com/leibnitz27/cfr/releases/download/${CFR_VERSION}/cfr-${CFR_VERSION}.jar`;
+const CFR_MIRRORS = [
+  `https://repo1.maven.org/maven2/org/benf/cfr/${CFR_VERSION}/cfr-${CFR_VERSION}.jar`,
+  `https://github.com/leibnitz27/cfr/releases/download/${CFR_VERSION}/cfr-${CFR_VERSION}.jar`
+];
 
 const MALWARE_RULES = [
   {
     id: "force-op",
     severity: "critical",
     weight: 35,
-    title: "Подозрение на Force-OP бэкдор",
+    title: "Force-OP бэкдор",
     regex: /\bsetOp\s*\(\s*true\s*\)|setOp\s*\(Z\)|dispatchCommand.*(?:\bop\b|\bpex\b|\blp\s+user)/i,
     desc: "Обнаружена принудительная выдача OP-прав или скрытое выполнение команды выдачи прав."
   },
@@ -29,68 +33,65 @@ const MALWARE_RULES = [
     weight: 40,
     title: "Удалённое выполнение команд ОС (RCE)",
     regex: /Runtime\.getRuntime\(\)\.exec|java\/lang\/Runtime.*exec|ProcessBuilder|javax\/script\/ScriptEngine/i,
-    desc: "Плагин пытается запускать системные процессы ОС (cmd/bash/powershell) — крайне опасно для сервера."
+    desc: "Попытка запуска системных процессов ОС (cmd/bash/powershell) — критический риск."
   },
   {
     id: "webhook-stealer",
     severity: "high",
     weight: 28,
-    title: "Скрытая отправка данных на Discord / Telegram",
+    title: "Отправка данных на Discord / Telegram Webhook",
     regex: /discord(?:app)?\.com\/api\/webhooks|api\.telegram\.org\/bot/i,
-    desc: "Найден URL вебхука Discord или Telegram Bot API. Проверьте, не сливает ли плагин IP/пароли/логи."
+    desc: "Найден URL вебхука Discord или Telegram Bot API. Проверьте, не сливаются ли данные сервера."
   },
   {
     id: "jar-infection",
     severity: "critical",
     weight: 45,
-    title: "Заражение других плагинов (Host-Infection / Fractureiser)",
+    title: "Заражение плагинов (Host-Infection / Fractureiser)",
     regex: /javassist|net\/bytebuddy|plugins\/.*\.jar.*ZipOutputStream|OpenOption.*plugins|files\.minecraft|skyrage/i,
-    desc: "Признаки самораспространяющегося вируса, модифицирующего другие .jar файлы в папке /plugins."
+    desc: "Признаки самораспространяющегося вируса, модифицирующего другие .jar в /plugins."
   },
   {
     id: "remote-classloader",
     severity: "high",
     weight: 30,
-    title: "Подгрузка удалённого кода (URLClassLoader / defineClass)",
+    title: "Подгрузка стороннего байткода (URLClassLoader)",
     regex: /URLClassLoader|defineClass\s*\(|HttpURLConnection.*(?:\.jar|\.exe|\.sh)/i,
-    desc: "Плагин может скачивать и запускать сторонний байткод прямо из интернета в обход проверки."
+    desc: "Плагин может скачивать и исполнять сторонний код из сети."
   },
   {
     id: "hidden-reflection",
     severity: "medium",
     weight: 14,
-    title: "Динамическая рефлексия + Base64",
+    title: "Декодирование Base64 / Рефлексия",
     regex: /Base64\.getDecoder|java\/util\/Base64/i,
-    desc: "Использование декодирования Base64 (часто применяется для сокрытия ссылок и команд в коде)."
+    desc: "Использование Base64 (часто используется для сокрытия URL или команд)."
   },
   {
     id: "socket-backdoor",
     severity: "medium",
     weight: 18,
-    title: "Прямое сетевое соединение (Socket / ServerSocket)",
+    title: "Сырое сетевое соединение (Socket / ServerSocket)",
     regex: /java\/net\/ServerSocket|new\s+ServerSocket\s*\(|new\s+Socket\s*\(/i,
-    desc: "Открытие сырого TCP-сокета или порта — убедитесь, что это ожидаемое поведение плагина."
+    desc: "Открытие сырого TCP-сокета или прослушивание порта."
   }
 ];
 
-function extractJarToTemp(jarPath) {
-  const tmpDir = path.join(os.tmpdir(), `aether-jar-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
-  fs.mkdirSync(tmpDir, { recursive: true });
-
+function extractJarToDir(jarPath, destDir) {
+  fs.mkdirSync(destDir, { recursive: true });
   if (process.platform === "win32") {
     const escJar = jarPath.replace(/'/g, "''");
-    const escOut = tmpDir.replace(/'/g, "''");
+    const escOut = destDir.replace(/'/g, "''");
     const ps = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${escJar}', '${escOut}')`;
-    const res = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 20000 });
+    const res = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 25000 });
     if (res.status !== 0) throw new Error(res.stderr || "Не удалось распаковать JAR");
   } else {
-    const res = spawnSync("python3", ["-c", "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", jarPath, tmpDir], {
+    const res = spawnSync("python3", ["-c", "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", jarPath, destDir], {
       encoding: "utf8",
-      timeout: 20000
+      timeout: 25000
     });
     if (res.status !== 0) throw new Error(res.stderr || "Не удалось распаковать JAR");
   }
-  return tmpDir;
 }
 
 function scanTextContents(fileName, text, findings) {
@@ -120,13 +121,15 @@ function scanSourceProject(filesMap) {
 
 function scanJarForViruses(jarPath) {
   if (!jarPath || !fs.existsSync(jarPath)) throw new Error("JAR файл не найден");
-  const tmpDir = extractJarToTemp(jarPath);
+  const tmpDir = path.join(os.tmpdir(), `aether-scan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
   const findings = [];
   let scannedFiles = 0;
   let totalClasses = 0;
   let obfuscatedClasses = 0;
 
   try {
+    extractJarToDir(jarPath, tmpDir);
+
     function walk(dir) {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
@@ -147,13 +150,10 @@ function scanJarForViruses(jarPath) {
             try {
               const stat = fs.statSync(full);
               if (stat.size <= 1024 * 1024) {
-                // Read latin1 to inspect JVM UTF-8 constant pool strings inside .class binaries!
                 const raw = fs.readFileSync(full, "latin1");
                 scanTextContents(rel, raw, findings);
               }
-            } catch {
-              // ignore unreadable entry
-            }
+            } catch {}
           }
         }
       }
@@ -165,8 +165,8 @@ function scanJarForViruses(jarPath) {
         ruleId: "obfuscation",
         severity: "medium",
         weight: 16,
-        title: "Высокий уровень обфускации кода",
-        desc: `Обфусцировано ${obfuscatedClasses} из ${totalClasses} классов — скрытые имена затрудняют ручной аудит.`,
+        title: "Высокий уровень обфускации",
+        desc: `Обфусцировано ${obfuscatedClasses} из ${totalClasses} классов.`,
         location: path.basename(jarPath)
       });
     }
@@ -178,7 +178,6 @@ function scanJarForViruses(jarPath) {
 }
 
 function buildScanReport(targetName, scannedFiles, rawFindings, totalClasses = 0) {
-  // Deduplicate same rule+location
   const seen = new Set();
   const findings = [];
   for (const f of rawFindings) {
@@ -199,97 +198,222 @@ function buildScanReport(targetName, scannedFiles, rawFindings, totalClasses = 0
     status = "warn";
   }
 
-  return {
-    targetName,
-    scannedFiles,
-    totalClasses,
-    riskScore,
-    verdict,
-    status,
-    findings: findings.slice(0, 60)
-  };
+  return { targetName, scannedFiles, totalClasses, riskScore, verdict, status, findings: findings.slice(0, 60) };
 }
 
-// -------------------- REAL DECOMPILER (CFR + JAVAP FALLBACK) --------------------
+// -------------------- AUTO-CFR DECOMPILER & FULL PROJECT EXPORT --------------------
 function getCfrPath(userDataDir) {
   return path.join(userDataDir, "tools", `cfr-${CFR_VERSION}.jar`);
 }
 
-function downloadCfrDecompiler(userDataDir) {
+async function downloadCfrDecompiler(userDataDir) {
   const dest = getCfrPath(userDataDir);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
 
   const download = (url, redirects = 6) =>
     new Promise((resolve, reject) => {
       if (redirects <= 0) return reject(new Error("Слишком много перенаправлений"));
-      https
-        .get(url, { headers: { "User-Agent": "AetherIDE/1.3.0" }, timeout: 25000 }, (res) => {
-          if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
-            res.resume();
-            return resolve(download(res.headers.location, redirects - 1));
-          }
-          if (res.statusCode !== 200) {
-            res.resume();
-            return reject(new Error(`HTTP ${res.statusCode}`));
-          }
-          const out = fs.createWriteStream(dest);
-          res.pipe(out);
-          out.on("finish", () => out.close(() => resolve({ installed: true, path: dest })));
-          out.on("error", reject);
-        })
-        .on("error", reject);
+      const req = https.get(url, { headers: { "User-Agent": "AetherIDE/1.4.0" }, timeout: 15000 }, (res) => {
+        if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+          res.resume();
+          return resolve(download(res.headers.location, redirects - 1));
+        }
+        if (res.statusCode !== 200) {
+          res.resume();
+          return reject(new Error(`HTTP ${res.statusCode}`));
+        }
+        const tmp = `${dest}.part`;
+        const out = fs.createWriteStream(tmp);
+        res.pipe(out);
+        out.on("finish", () => {
+          out.close(() => {
+            fs.renameSync(tmp, dest);
+            resolve({ installed: true, path: dest });
+          });
+        });
+        out.on("error", (err) => {
+          try { fs.unlinkSync(tmp); } catch {}
+          reject(err);
+        });
+      });
+      req.on("timeout", () => { req.destroy(); reject(new Error("Таймаут загрузки CFR")); });
+      req.on("error", reject);
     });
 
-  return download(CFR_DOWNLOAD_URL);
+  let lastErr = null;
+  for (const url of CFR_MIRRORS) {
+    try {
+      return await download(url);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("Не удалось скачать CFR");
 }
 
-function decompileClassFromJar(jarPath, classEntryName, userDataDir) {
+async function ensureCfr(userDataDir) {
+  const cfrJar = getCfrPath(userDataDir);
+  if (fs.existsSync(cfrJar) && fs.statSync(cfrJar).size > 50000) return cfrJar;
+  try {
+    await downloadCfrDecompiler(userDataDir);
+    if (fs.existsSync(cfrJar) && fs.statSync(cfrJar).size > 50000) return cfrJar;
+  } catch {}
+  return null;
+}
+
+function extractSingleClassFromJar(jarPath, classEntryName, outFile) {
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  if (process.platform === "win32") {
+    const escJar = jarPath.replace(/'/g, "''");
+    const escEntry = classEntryName.replace(/'/g, "''");
+    const escOut = outFile.replace(/'/g, "''");
+    const ps = `
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$z = [System.IO.Compression.ZipFile]::OpenRead('${escJar}')
+try {
+  $e = $z.GetEntry('${escEntry}')
+  if ($null -eq $e) { throw 'Class entry not found' }
+  [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, '${escOut}', $true)
+} finally { $z.Dispose() }
+`;
+    const r = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 10000 });
+    return r.status === 0 && fs.existsSync(outFile);
+  }
+  const r = spawnSync(
+    "python3",
+    ["-c", "import zipfile,sys; open(sys.argv[3],'wb').write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))", jarPath, classEntryName, outFile],
+    { encoding: "utf8", timeout: 10000 }
+  );
+  return r.status === 0 && fs.existsSync(outFile);
+}
+
+async function decompileClassFromJar(jarPath, classEntryName, userDataDir) {
   if (!jarPath || !fs.existsSync(jarPath)) throw new Error("JAR файл не найден");
   const jdks = detectInstalledJdks();
   const jdk = jdks.find((j) => j.isDefault) || jdks[0];
   if (!jdk) throw new Error("На ПК не найдена Java (JDK) для декомпиляции.");
 
-  const cfrJar = getCfrPath(userDataDir);
-  const classFqn = classEntryName.replace(/\.class$/i, "").replace(/[\\/]/g, ".");
+  const normEntry = classEntryName.replace(/\\/g, "/");
+  const classFqn = normEntry.replace(/\.class$/i, "").replace(/\//g, ".");
 
-  // 1. Prefer full true Java source decompilation via CFR if downloaded!
-  if (fs.existsSync(cfrJar)) {
-    const res = spawnSync(
-      jdk.javaPath,
-      ["-jar", cfrJar, jarPath, "--analyseas", "jar", classFqn, "--silent", "true"],
-      { encoding: "utf8", timeout: 20000 }
-    );
-    if (res.status === 0 && res.stdout && res.stdout.trim().length > 10) {
-      return {
-        engine: `CFR ${CFR_VERSION} (Полный Java код)`,
-        className: classFqn,
-        hasCfr: true,
-        code: res.stdout
-      };
+  // 1. Auto-ensure CFR 0.152 for clean, readable 100% Java source!
+  const cfrJar = await ensureCfr(userDataDir);
+  if (cfrJar) {
+    const tmpDir = path.join(os.tmpdir(), `aether-cfr1-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`);
+    const singleClassPath = path.join(tmpDir, path.basename(normEntry));
+    try {
+      if (extractSingleClassFromJar(jarPath, normEntry, singleClassPath)) {
+        const res = spawnSync(
+          jdk.javaPath,
+          ["-jar", cfrJar, singleClassPath, "--extraclasspath", jarPath, "--silent", "true"],
+          { encoding: "utf8", timeout: 20000 }
+        );
+        if (res.status === 0 && res.stdout && res.stdout.trim().length > 10) {
+          return {
+            engine: `CFR ${CFR_VERSION} (Java исходник)`,
+            className: classFqn,
+            hasCfr: true,
+            code: res.stdout
+          };
+        }
+      }
+    } finally {
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
     }
   }
 
-  // 2. Built-in JDK javap disassembler (always works offline with any installed JDK!)
+  // 2. Offline fallback: JDK javap
   const binDir = path.dirname(jdk.javaPath);
   const javapBin = path.join(binDir, process.platform === "win32" ? "javap.exe" : "javap");
   if (!fs.existsSync(javapBin)) {
-    throw new Error("Инструмент javap не найден. Нажмите «Скачать движок CFR» для полной декомпиляции Java.");
+    throw new Error("Не удалось загрузить CFR и не найден javap. Проверьте подключение к интернету.");
   }
 
-  const res = spawnSync(javapBin, ["-cp", jarPath, "-p", "-c", classFqn], {
-    encoding: "utf8",
-    timeout: 15000
-  });
-  const output = (res.stdout || res.stderr || "").trim();
+  const res = spawnSync(javapBin, ["-cp", jarPath, "-p", "-c", classFqn], { encoding: "utf8", timeout: 15000 });
   return {
-    engine: `JDK ${jdk.major} javap (Байткод + сигнатуры)`,
+    engine: `JDK ${jdk.major} javap (офлайн)`,
     className: classFqn,
-    hasCfr: fs.existsSync(cfrJar),
-    code:
-      `// Декомпиляция класса: ${classFqn}\n` +
-      `// Движок: JDK ${jdk.major} javap (нажмите «Скачать движок CFR» для 100% исходного Java кода)\n\n` +
-      output
+    hasCfr: false,
+    code: `// Декомпиляция: ${classFqn}\n// Движок: JDK ${jdk.major} javap (офлайн)\n\n${(res.stdout || res.stderr || "").trim()}`
   };
+}
+
+async function exportJarToProject(jarPath, outputParentDir, userDataDir) {
+  if (!jarPath || !fs.existsSync(jarPath)) throw new Error("JAR файл не найден");
+  const jdks = detectInstalledJdks();
+  const jdk = jdks.find((j) => j.isDefault) || jdks[0];
+  if (!jdk) throw new Error("Для декомпиляции проекта требуется установленная Java (JDK).");
+
+  const cfrJar = await ensureCfr(userDataDir);
+  if (!cfrJar) throw new Error("Не удалось загрузить движок декомпиляции CFR 0.152. Проверьте интернет.");
+
+  const baseName = path.basename(jarPath, ".jar").replace(/[^A-Za-z0-9._-]/g, "");
+  const projectDir = path.join(outputParentDir, `${baseName}-src`);
+  const javaDir = path.join(projectDir, "src", "main", "java");
+  const resDir = path.join(projectDir, "src", "main", "resources");
+  fs.mkdirSync(javaDir, { recursive: true });
+  fs.mkdirSync(resDir, { recursive: true });
+
+  // 1. Decompile ALL classes into src/main/java
+  const cfrRes = spawnSync(
+    jdk.javaPath,
+    ["-jar", cfrJar, jarPath, "--outputdir", javaDir, "--silent", "true"],
+    { encoding: "utf8", timeout: 90000 }
+  );
+  if (cfrRes.status !== 0 && !fs.readdirSync(javaDir).length) {
+    throw new Error(`Ошибка CFR: ${cfrRes.stderr || "не удалось декомпилировать архив"}`);
+  }
+
+  // 2. Extract resources (.yml, .json, .properties, .txt, .xml) into src/main/resources
+  const tmpUnpack = path.join(os.tmpdir(), `aether-exp-${Date.now()}`);
+  let pluginName = baseName;
+  let pluginVersion = "1.0.0";
+  try {
+    extractJarToDir(jarPath, tmpUnpack);
+    const copyRes = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) {
+          if (e.name !== "META-INF") copyRes(full);
+        } else if (/\.(yml|yaml|json|properties|toml|txt|xml|cfg|conf|sql)$/i.test(e.name)) {
+          const rel = path.relative(tmpUnpack, full);
+          const dst = path.join(resDir, rel);
+          fs.mkdirSync(path.dirname(dst), { recursive: true });
+          fs.copyFileSync(full, dst);
+          if (e.name === "plugin.yml" || e.name === "paper-plugin.yml") {
+            const txt = fs.readFileSync(full, "utf8");
+            const mn = txt.match(/^name:\s*['"]?([A-Za-z0-9._-]+)['"]?/m);
+            const mv = txt.match(/^version:\s*['"]?([A-Za-z0-9._-]+)['"]?/m);
+            if (mn) pluginName = mn[1];
+            if (mv) pluginVersion = mv[1];
+          }
+        }
+      }
+    };
+    copyRes(tmpUnpack);
+  } finally {
+    try { fs.rmSync(tmpUnpack, { recursive: true, force: true }); } catch {}
+  }
+
+  // 3. Generate ready pom.xml for rebuilding
+  fs.writeFileSync(
+    path.join(projectDir, "pom.xml"),
+    `<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>decompiled.aetheride</groupId>
+    <artifactId>${pluginName}</artifactId>
+    <version>${pluginVersion}</version>
+    <properties>
+        <maven.compiler.source>${Math.min(21, jdk.major)}</maven.compiler.source>
+        <maven.compiler.target>${Math.min(21, jdk.major)}</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>
+`,
+    "utf8"
+  );
+
+  return scanProjectTree(projectDir);
 }
 
 module.exports = {
@@ -297,5 +421,6 @@ module.exports = {
   scanSourceProject,
   decompileClassFromJar,
   downloadCfrDecompiler,
+  exportJarToProject,
   hasCfrDecompiler: (userDataDir) => fs.existsSync(getCfrPath(userDataDir))
 };

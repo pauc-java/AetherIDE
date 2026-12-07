@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>AetherIDE v1.3.0 — Studio Edition | Aetherdev.pro</title>
+  <title>AetherIDE v1.4.0 — Aetherdev Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="winter-on mode-lite skill-intermediate">
+<body class="mode-work skill-intermediate">
   <div class="aurora-layer" aria-hidden="true"></div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <div class="app-frame">
-    <!-- ==================== ADAPTIVE TOP BAR ==================== -->
+    <!-- ==================== CLEAN OFFICIAL TOP BAR ==================== -->
     <header class="topbar">
       <div class="topbar-left no-drag">
-        <div class="brand" title="AetherIDE v1.3.0 • Aetherdev.pro">
+        <div class="brand" title="AetherIDE v1.4.0 • Aetherdev.pro">
           <div class="brand-logo-wrap">
-            <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev Studio" class="brand-logo-img" />
+            <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="brand-logo-img" />
           </div>
           <span class="brand-title">Aether<span class="brand-dev">IDE</span></span>
-          <span class="ver-pill">1.3</span>
+          <span class="ver-pill">1.4</span>
         </div>
 
         <span class="topbar-divider"></span>
@@ -30,62 +30,50 @@
         <div class="project-dropdown-wrap">
           <button class="project-switcher" id="projectSwitcherBtn">
             <span id="activeProjectName">AeFunSettings</span>
-            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           <div class="dropdown-menu hidden" id="projectMenu">
-            <button class="dropdown-item" id="menuNewPluginBtn">✦ Создать новый плагин...</button>
-            <button class="dropdown-item" id="menuOpenFolderBtn">📁 Открыть папку проекта...</button>
-            <button class="dropdown-item" id="menuOpenServerBtn">🖥 Подключить папку сервера...</button>
-            <button class="dropdown-item" id="menuOpenJarBtn">◈ Декомпилировать / проверить .jar...</button>
-            <button class="dropdown-item" id="menuOpenGuiBtn">▦ Дизайнер GUI-меню Minecraft</button>
+            <button class="dropdown-item" id="menuNewPluginBtn">Создать новый плагин…</button>
+            <button class="dropdown-item" id="menuOpenFolderBtn">Открыть папку проекта…</button>
+            <button class="dropdown-item" id="menuOpenServerBtn">Подключить папку сервера…</button>
+            <button class="dropdown-item" id="menuOpenJarBtn">Декомпилировать .jar плагин…</button>
+            <button class="dropdown-item" id="menuOpenGuiBtn">Дизайнер GUI-меню Minecraft</button>
             <div class="dropdown-sep"></div>
-            <button class="dropdown-item" id="menuOpenQuizBtn">🎓 Уровень Java и помощь...</button>
-            <button class="dropdown-item" id="menuSaveAllBtn">💾 Сохранить файл <span class="muted-tag">Ctrl+S</span></button>
+            <button class="dropdown-item" id="menuOpenQuizBtn">Настройка уровня Java…</button>
+            <button class="dropdown-item" id="menuSaveAllBtn">Сохранить файл <span class="muted-tag">Ctrl+S</span></button>
           </div>
         </div>
 
-        <button class="mobile-file-pill" id="mobileFilePill" title="Открыть файлы">
+        <button class="mobile-file-pill" id="mobileFilePill" title="Файлы проекта">
           <span id="mobileActiveFileName">AeFunSettings.java</span>
-          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" /></svg>
         </button>
       </div>
 
       <div class="topbar-center no-drag">
         <button class="search-pill" id="openPaletteBtn">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
           </svg>
-          <span class="search-pill-text">Поиск файлов, Wiki, ренеймер, антивирус...</span>
-          <span class="search-shortcut">Ctrl + K</span>
+          <span class="search-pill-text">Поиск файлов, команд, Wiki…</span>
+          <span class="search-shortcut">Ctrl+K</span>
         </button>
       </div>
 
       <div class="topbar-right no-drag">
-        <div class="mode-switcher" id="modeSwitcher" title="Режим работы интерфейса">
-          <button class="mode-btn" data-mode="work">Работа</button>
-          <button class="mode-btn active" data-mode="lite">Лайт</button>
-          <button class="mode-btn" data-mode="minimal">Минимал</button>
-        </div>
-
-        <button class="diag-pill" id="topDiagBtn" title="Анализатор кода: ошибки и предупреждения">
-          <span class="diag-err" id="topErrCount">⊗ 0</span>
-          <span class="diag-warn" id="topWarnCount">⚠ 0</span>
+        <button class="diag-pill" id="topDiagBtn" title="Ошибки и предупреждения">
+          <span class="diag-err" id="topErrCount">0</span>
+          <span class="diag-sep">/</span>
+          <span class="diag-warn" id="topWarnCount">0</span>
         </button>
 
-        <button class="action-pill desktop-only-btn" id="openPluginWizardBtn" title="Создать плагин в C:\Program Files\AetherIDE\Projects">
-          <span>+ Плагин</span>
+        <button class="action-pill desktop-only-btn" id="openPluginWizardBtn" title="Создать плагин">+ Плагин</button>
+
+        <button class="action-pill action-pill-primary" id="buildBtn" title="Собрать реальный .jar плагин">
+          <span>▶ Собрать .jar</span>
         </button>
 
-        <button class="action-pill action-pill-frost" id="buildBtn" title="Собрать проект и проверить ошибки">
-          <span>Сборка</span>
-        </button>
-
-        <button class="mobile-settings-btn" id="mobileSettingsBtn" title="Режимы и настройки">
+        <button class="mobile-settings-btn" id="mobileSettingsBtn" title="Настройки и обновления">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
@@ -100,33 +88,34 @@
       </div>
     </header>
 
-    <!-- ==================== ROUNDED ADAPTIVE WORKSPACE ==================== -->
+    <!-- ==================== CLEAN STUDIO WORKSPACE ==================== -->
     <div class="workspace">
-      <!-- LEFT RAIL -->
+      <!-- STREAMLINED LEFT RAIL (6 Core + 3 Utility) -->
       <aside class="rail surface" aria-label="Навигация">
         <div class="rail-group">
-          <button class="rail-item active" data-view="explorer" title="Проводник проекта">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item active" data-view="explorer" title="Файлы, поиск и ренеймер">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <path d="M3 7a2 2 0 0 1 2-2h4.4l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
             </svg>
           </button>
 
-          <button class="rail-item" data-view="rename" title="Ренеймер плагинов, классов и поиск">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-              <path d="m15 5 4 4" />
+          <button class="rail-item" data-view="builder" title="Сборка .jar плагина, JDK и зависимости">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M12 3 4 7.5 12 12l8-4.5L12 3Z" />
+              <path d="M4 16.5 12 21l8-4.5" />
+              <path d="M4 12l8 4.5 8-4.5" />
             </svg>
           </button>
 
-          <button class="rail-item" data-view="security" title="Антивирус плагинов и Декомпилятор JAR (CFR / javap)">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item" data-view="security" title="Декомпилятор .jar (CFR) и Антивирус">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
           </button>
 
-          <button class="rail-item" data-view="server" title="Менеджер Minecraft сервера и папки /plugins">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item" data-view="server" title="Сервер Minecraft и /plugins">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <rect x="2" y="3" width="20" height="7" rx="2" />
               <rect x="2" y="14" width="20" height="7" rx="2" />
               <line x1="6" y1="6.5" x2="6.01" y2="6.5" />
@@ -135,23 +124,8 @@
             <span class="srv-live-dot hidden" id="srvLiveDot"></span>
           </button>
 
-          <button class="rail-item" data-view="builder" title="Сборка, JDK, pom.xml и settings.gradle">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M12 3 4 7.5 12 12l8-4.5L12 3Z" />
-              <path d="M4 16.5 12 21l8-4.5" />
-              <path d="M4 12l8 4.5 8-4.5" />
-            </svg>
-          </button>
-
-          <button class="rail-item" data-view="wiki" title="Minecraft & Java Wiki с иллюстрациями">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
-            </svg>
-          </button>
-
-          <button class="rail-item" data-view="music" title="AetherWave — Музыка (Моя волна без регистрации)">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item" data-view="music" title="Музыка — 105 хитов TikTok/YouTube и онлайн-поиск">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <path d="M9 18V5l12-2v13" />
               <circle cx="6" cy="18" r="3" />
               <circle cx="18" cy="16" r="3" />
@@ -159,16 +133,8 @@
             <span class="music-live-dot hidden" id="musicLiveDot"></span>
           </button>
 
-          <button class="rail-item" data-view="github" title="GitHub: аккаунт и публикация плагина">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-              <path d="M9 18c-4.51 2-5-2-7-2" />
-            </svg>
-            <span class="gh-online-dot hidden" id="ghOnlineDot"></span>
-          </button>
-
-          <button class="rail-item" data-view="helpers" title="Дизайнер GUI, События, MiniMessage и шаблоны">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item" data-view="helpers" title="Wiki, GUI-дизайнер, MOTD и генераторы">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <rect x="3" y="3" width="7.5" height="7.5" rx="2" />
               <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" />
               <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" />
@@ -178,8 +144,16 @@
         </div>
 
         <div class="rail-group">
-          <button class="rail-item" id="checkUpdateRailBtn" title="Проверить обновления AetherIDE">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item" data-view="github" title="GitHub: аккаунт и публикация">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+              <path d="M9 18c-4.51 2-5-2-7-2" />
+            </svg>
+            <span class="gh-online-dot hidden" id="ghOnlineDot"></span>
+          </button>
+
+          <button class="rail-item" id="checkUpdateRailBtn" title="Автообновление AetherIDE">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
               <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
@@ -188,8 +162,8 @@
             <span class="update-dot hidden" id="updateRailDot"></span>
           </button>
 
-          <button class="rail-item" id="openSettingsBtn" title="Настройки и режимы">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <button class="rail-item" id="openSettingsBtn" title="Настройки IDE">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
             </svg>
@@ -198,24 +172,13 @@
       </aside>
 
       <!-- SIDEBAR PANEL -->
-      <aside class="sidebar surface frost-panel" id="sidebarPanel">
-        <svg class="icicle-trim" viewBox="0 0 280 22" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 0 H280 V4 C265 4 260 10 256 17 C253 11 249 5 236 5 C220 5 215 9 211 13 C207 8 202 4 185 4 C168 4 150 6 135 5 C112 4 98 11 94 19 C90 10 85 5 70 5 C52 5 46 10 42 15 C38 9 33 4 18 4 C10 4 5 7 0 10 Z" fill="url(#iceGrad)" />
-          <defs>
-            <linearGradient id="iceGrad" x1="0" y1="0" x2="0" y2="20" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#E2EEFF" stop-opacity="0.34" />
-              <stop offset="0.55" stop-color="#93C5FD" stop-opacity="0.14" />
-              <stop offset="1" stop-color="#60A5FA" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-        </svg>
-
+      <aside class="sidebar surface" id="sidebarPanel">
         <div class="sidebar-header">
-          <span class="sidebar-title" id="sidebarTitle">EXPLORER</span>
+          <span class="sidebar-title" id="sidebarTitle">ПРОЕКТ</span>
           <div class="sidebar-header-actions">
-            <button class="subtle-icon-btn" id="openFolderSmallBtn" title="Открыть папку с диска">📁</button>
+            <button class="subtle-icon-btn" id="openFolderSmallBtn" title="Открыть папку">📁</button>
             <button class="subtle-icon-btn" id="newFileBtn" title="Новый файл">+</button>
-            <button class="mobile-close-drawer-btn" id="mobileCloseDrawerBtn">← К коду</button>
+            <button class="mobile-close-drawer-btn" id="mobileCloseDrawerBtn">← Код</button>
           </div>
         </div>
         <div class="sidebar-body" id="sidebarBody"></div>
@@ -223,96 +186,43 @@
 
       <div class="resizer-v" id="resizerSidebar" title="Изменить ширину"></div>
 
-      <!-- MAIN COLUMN -->
+      <!-- MAIN EDITOR COLUMN (100% CLEAN SPACE FOR CODE) -->
       <main class="main-column">
-        <!-- PRO ANIMATED AETHERDEV.PRO PROMO BANNER (ROTATING STUDIO SHOWCASE) -->
-        <div class="studio-banner" id="studioBanner">
-          <div class="studio-banner-orbit" aria-hidden="true"></div>
-          <div class="studio-banner-spark s1" aria-hidden="true">✦</div>
-          <div class="studio-banner-spark s2" aria-hidden="true">❄</div>
-          <div class="studio-banner-left">
-            <div class="studio-banner-logo-box">
-              <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev.pro" class="studio-banner-logo" />
-              <span class="studio-logo-badge">PRO</span>
-            </div>
-            <div class="studio-banner-copy" id="studioBannerCopy">
-              <div class="studio-banner-eyebrow">
-                <span class="banner-dot"></span>
-                <span id="bannerBadge">AETHERDEV.PRO • СТУДИЯ РАЗРАБОТКИ</span>
-                <div class="banner-dots" id="bannerDots">
-                  <button class="bdot active" data-banner-slide="0" title="Плагины под ключ"></button>
-                  <button class="bdot" data-banner-slide="1" title="Сборки и защита"></button>
-                  <button class="bdot" data-banner-slide="2" title="Дизайн и лаунчеры"></button>
-                </div>
-              </div>
-              <div class="studio-banner-text" id="bannerText">
-                Заказать уникальный Minecraft плагин (Paper / Purpur / Velocity) с высокой оптимизацией
-              </div>
-            </div>
-          </div>
-          <div class="studio-banner-right">
-            <button class="banner-cta" id="openAetherdevSiteBtn">
-              <span id="bannerCtaText">Заказать на aetherdev.pro</span>
-              <span class="cta-arrow">↗</span>
-            </button>
-            <button class="subtle-icon-btn" id="hideBannerBtn" title="Скрыть баннер">✕</button>
-          </div>
-        </div>
-
-        <section class="editor-card surface frost-panel">
-          <svg class="icicle-trim" viewBox="0 0 900 22" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0 H900 V3 C870 3 860 9 855 18 C850 10 842 4 820 4 C760 4 720 6 665 5 C650 5 645 12 641 19 C637 11 631 5 612 5 C540 5 490 4 420 5 C405 5 398 10 394 15 C390 9 384 4 365 4 C290 4 220 5 150 4 C132 4 125 11 121 19 C116 11 110 4 90 4 C55 4 30 6 0 4 Z" fill="url(#iceGradWide)" />
-            <defs>
-              <linearGradient id="iceGradWide" x1="0" y1="0" x2="0" y2="20" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#E2EEFF" stop-opacity="0.3" />
-                <stop offset="0.55" stop-color="#93C5FD" stop-opacity="0.12" />
-                <stop offset="1" stop-color="#60A5FA" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-          </svg>
-
+        <section class="editor-card surface">
           <div class="tabs-bar">
             <div class="tabs-scroll" id="tabsBar"></div>
             <div class="tabs-meta-right">
-              <button class="fix-all-btn hidden" id="fixAllFileBtn" title="Исправить все ошибки в файле">⚡ Исправить</button>
-              <button class="hint-chip-btn" id="formatCodeBtn" title="Форматировать код (Alt+Shift+F)">{} Формат</button>
-              <button class="hint-chip-btn" id="toggleFindBarBtn" title="Поиск и замена (Ctrl+H)">⌕ Замена</button>
-              <button class="hint-chip-btn" id="openCallHelpBtn" title="Подсказка по вызовам функций (Ctrl+Space)">ƒ Вызовы</button>
+              <button class="fix-all-btn hidden" id="fixAllFileBtn" title="Исправить ошибки в файле">Исправить</button>
+              <button class="hint-chip-btn" id="formatCodeBtn" title="Форматировать (Alt+Shift+F)">Формат</button>
+              <button class="hint-chip-btn" id="toggleFindBarBtn" title="Найти и заменить (Ctrl+H)">Замена</button>
+              <button class="hint-chip-btn" id="openCallHelpBtn" title="Подсказки вызовов (Ctrl+Space)">Вызовы</button>
               <span class="file-diag-summary" id="fileDiagSummary"></span>
             </div>
           </div>
 
-          <!-- Sleek Code Breadcrumb & Editor Controls Bar -->
           <div class="editor-crumb-bar" id="editorCrumbBar">
             <div class="crumb-path" id="crumbPath">AeFunSettings › AeFunSettings.java</div>
             <div class="editor-mini-tools">
-              <button class="crumb-tool-btn" id="nextBookmarkBtn" title="Кликните по номеру строки для закладки ★ — нажмите здесь для перехода">★ 0</button>
-              <button class="crumb-tool-btn" id="codeSnapBtn" title="Сохранить красивый PNG-скриншот кода (для Telegram / Discord)">📷 Скрин</button>
-              <button class="crumb-tool-btn" id="fontDecBtn" title="Уменьшить шрифт">A-</button>
-              <button class="crumb-tool-btn" id="fontIncBtn" title="Увеличить шрифт">A+</button>
-              <button class="crumb-tool-btn active" id="toggleMinimapBtn" title="Миникарта кода">▤ Карта</button>
+              <button class="crumb-tool-btn" id="nextBookmarkBtn" title="Закладки ★ (Ctrl+B)">★ 0</button>
+              <button class="crumb-tool-btn" id="codeSnapBtn" title="Сохранить PNG-скриншот кода">Скрин</button>
+              <button class="crumb-tool-btn" id="fontDecBtn" title="Шрифт -">A-</button>
+              <button class="crumb-tool-btn" id="fontIncBtn" title="Шрифт +">A+</button>
+              <button class="crumb-tool-btn active" id="toggleMinimapBtn" title="Миникарта кода">Карта</button>
             </div>
           </div>
 
-          <!-- Inline Find & Replace Bar -->
           <div class="find-bar hidden" id="findBar">
-            <input type="text" class="clean-input find-inp" id="findQueryInput" placeholder="Найти в файле..." />
-            <input type="text" class="clean-input find-inp" id="replaceQueryInput" placeholder="Заменить на..." />
+            <input type="text" class="clean-input find-inp" id="findQueryInput" placeholder="Найти в файле…" />
+            <input type="text" class="clean-input find-inp" id="replaceQueryInput" placeholder="Заменить на…" />
             <button class="hint-chip-btn" id="doReplaceOneBtn">Заменить</button>
             <button class="hint-chip-btn" id="doReplaceAllBtn">Все</button>
             <button class="subtle-icon-btn" id="closeFindBarBtn">✕</button>
           </div>
 
-          <!-- Context Quick-Fix Bar -->
           <div class="quickfix-bar hidden" id="quickfixBar"></div>
-
-          <!-- Optional Subbar (Decompiler info) -->
           <div class="editor-subbar hidden" id="editorSubbar"></div>
-
-          <!-- FULL-WIDTH ILLUSTRATED MINECRAFT WIKI READER -->
           <div class="wiki-reader hidden" id="wikiReader"></div>
 
-          <!-- LIVE EDITABLE CODE STAGE + CODE MINIMAP -->
           <div class="editor-body" id="editorBody">
             <div class="gutter" id="editorGutter" aria-hidden="true"></div>
             <div class="code-stage" id="codeStage">
@@ -327,10 +237,9 @@
                 autocorrect="off"
               ></textarea>
 
-              <!-- Floating Function Call Helper Popup -->
               <div class="call-popup hidden" id="callPopup">
                 <div class="call-popup-head">
-                  <span id="callPopupTitle">Помощь по вызовам функций</span>
+                  <span id="callPopupTitle">Вызовы функций</span>
                   <span class="muted-tag">↑↓ • Enter • Esc</span>
                 </div>
                 <div class="call-popup-list" id="callPopupList"></div>
@@ -340,48 +249,38 @@
             <div class="code-minimap" id="codeMinimap" aria-hidden="true"></div>
           </div>
 
-          <!-- Adaptive Line Mentor Strip -->
           <div class="mentor-strip hidden" id="mentorStrip"></div>
         </section>
 
         <div class="resizer-h" id="resizerDock" title="Изменить высоту"></div>
 
-        <!-- BOTTOM DOCK (WITH LIVE SERVER COMMAND INPUT!) -->
+        <!-- BOTTOM DOCK (PROBLEMS / BUILD / TERMINAL) -->
         <section class="dock-card surface" id="dockCard">
           <div class="dock-header">
             <div class="dock-tabs">
               <button class="dock-tab" data-dock="problems">
-                PROBLEMS <span class="count-chip hidden" id="problemsCountBadge">0</span>
+                ПРОБЛЕМЫ <span class="count-chip hidden" id="problemsCountBadge">0</span>
               </button>
-              <button class="dock-tab" data-dock="output">OUTPUT</button>
-              <button class="dock-tab active" data-dock="terminal">TERMINAL / SERVER</button>
+              <button class="dock-tab active" data-dock="terminal">СБОРКА И КОНСОЛЬ</button>
+              <button class="dock-tab" data-dock="output">СВЕДЕНИЯ</button>
             </div>
             <div class="dock-tools">
-              <button class="subtle-icon-btn" id="clearDockBtn" title="Очистить">
-                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-              </button>
-              <button class="subtle-icon-btn" id="toggleDockBtn" title="Скрыть панель">
-                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
+              <button class="subtle-icon-btn" id="clearDockBtn" title="Очистить консоль">↺</button>
+              <button class="subtle-icon-btn" id="toggleDockBtn" title="Свернуть панель">✕</button>
             </div>
           </div>
           <div class="dock-body" id="dockBody"></div>
           <div class="server-cmd-bar hidden" id="serverCmdBar">
             <span class="cmd-prompt">server&gt;</span>
-            <input type="text" id="serverCmdInput" placeholder="Команда сервера (plugins, op, reload confirm, stop)..." />
+            <input type="text" id="serverCmdInput" placeholder="Команда сервера (plugins, op, reload confirm, stop)…" />
             <button class="hint-chip-btn" id="serverCmdSendBtn">Отправить</button>
           </div>
         </section>
       </main>
     </div>
 
-    <!-- ==================== MOBILE TOUCH SYMBOL STRIP & NATIVE BOTTOM TAB BAR ==================== -->
-    <div class="mobile-symbar" id="mobileSymbar" aria-label="Быстрые символы">
+    <!-- ==================== MOBILE TOUCH STRIP & CLEAN BOTTOM NAV ==================== -->
+    <div class="mobile-symbar" id="mobileSymbar" aria-label="Символы кода">
       <button data-sym="{">{</button>
       <button data-sym="}">}</button>
       <button data-sym="(">(</button>
@@ -391,8 +290,8 @@
       <button data-sym=".">.</button>
       <button data-sym="->">-&gt;</button>
       <button data-sym="    ">Tab</button>
-      <button class="sym-action" id="mobileCallBtn">ƒ Вызовы</button>
-      <button class="sym-action" id="mobileFormatBtn">{} Формат</button>
+      <button class="sym-action" id="mobileCallBtn">Вызовы</button>
+      <button class="sym-action" id="mobileFormatBtn">Формат</button>
     </div>
 
     <nav class="mobile-nav" id="mobileNav" aria-label="Мобильная навигация">
@@ -404,9 +303,9 @@
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4.4l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
         <span>Файлы</span>
       </button>
-      <button class="mnav-btn" data-mnav="wiki">
-        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
-        <span>Wiki</span>
+      <button class="mnav-btn" data-mnav="console">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span>Консоль</span>
       </button>
       <button class="mnav-btn" data-mnav="music">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -414,122 +313,121 @@
       </button>
       <button class="mnav-btn" data-mnav="helpers">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
-        <span>Студия</span>
+        <span>Инструм.</span>
       </button>
     </nav>
 
-    <!-- ==================== STATUS BAR (WITH AETHERWAVE MINI-PLAYER!) ==================== -->
+    <!-- ==================== OFFICIAL STATUS BAR ==================== -->
     <footer class="statusbar">
       <div class="status-left">
-        <button class="status-chip" id="statusReadyBtn" title="Показать/скрыть терминал">
+        <button class="status-chip" id="statusReadyBtn" title="Показать/скрыть консоль">
           <span class="status-dot" id="statusDot"></span>
           <span id="statusText">Готово</span>
         </button>
 
-        <button class="status-chip" id="statusDiagBtn" title="Открыть анализатор проблем">
-          <span class="diag-err" id="statusErrCount">⊗ 0</span>
-          <span class="diag-warn" id="statusWarnCount">⚠ 0</span>
+        <button class="status-chip" id="statusDiagBtn" title="Проблемы кода">
+          <span class="diag-err" id="statusErrCount">0</span>
+          <span class="diag-sep">/</span>
+          <span class="diag-warn" id="statusWarnCount">0</span>
         </button>
 
-        <button class="status-chip" id="statusSkillBtn" title="Уровень помощи Java">
-          <span id="statusSkillText">⚡ Средний</span>
-        </button>
-
-        <!-- Persistent Mini Music Player Strip -->
         <div class="mini-music-pill" id="miniMusicPill">
-          <button class="mm-mini-btn" id="miniPlayBtn" title="Пауза / Играть">▶</button>
-          <button class="mm-mini-title" id="miniMusicOpenBtn" title="Открыть AetherWave">♫ Моя волна</button>
-          <button class="mm-mini-btn" id="miniNextBtn" title="Следующая волна / трек">⏭</button>
+          <button class="mm-mini-btn" id="miniPlayBtn" title="Играть / Пауза">▶</button>
+          <button class="mm-mini-title" id="miniMusicOpenBtn" title="Открыть музыку">Музыка • 105 хитов</button>
+          <button class="mm-mini-btn" id="miniNextBtn" title="Следующий трек">⏭</button>
         </div>
+
+        <button class="status-studio-link" id="openAetherdevSiteBtn" title="Официальный сайт студии Aetherdev.pro">
+          Aetherdev.pro ↗
+        </button>
       </div>
 
       <div class="status-right">
-        <button class="status-chip" id="pomodoroBtn" title="Таймер сессии / Нажмите чтобы запустить Pomodoro-фокус (25 мин)">
-          <span id="pomodoroText">⏱ 00:00</span>
+        <button class="status-chip" id="pomodoroBtn" title="Таймер сессии / Нажмите для Pomodoro (25 мин)">
+          <span id="pomodoroText">00:00</span>
         </button>
         <span class="status-sep">|</span>
-        <button class="status-chip" id="statusGhBtn" title="GitHub">
-          <span id="statusGhText">GitHub</span>
+        <button class="status-chip" id="statusSkillBtn" title="Уровень помощи Java">
+          <span id="statusSkillText">Средний</span>
         </button>
         <span class="status-sep">|</span>
-        <button class="status-chip" id="statusJdkBtn" title="Установленная Java на ПК">
+        <button class="status-chip" id="statusJdkBtn" title="Выбор JDK и сборка">
           <span class="jdk-dot"></span>
-          <span id="statusJdkText">Поиск Java...</span>
+          <span id="statusJdkText">Поиск JDK…</span>
         </button>
         <span class="status-sep">|</span>
         <span class="status-meta" id="statusPos">Стр 1, Кол 1</span>
         <span class="status-sep">|</span>
-        <button class="status-chip" id="statusVersionBtn" title="Версия AetherIDE и автообновление">
-          <span id="statusVersionText">v1.3.0</span>
+        <button class="status-chip" id="statusVersionBtn" title="Проверить обновления AetherIDE">
+          <span id="statusVersionText">v1.4.0</span>
         </button>
       </div>
     </footer>
   </div>
 
-  <!-- Hidden file input for Android/Web local music picker -->
   <input type="file" id="webAudioFileInput" accept="audio/*" multiple class="hidden" />
 
-  <!-- ==================== FIRST-LAUNCH MINI ONBOARDING QUIZ MODAL ==================== -->
+  <!-- ==================== ONBOARDING MODAL ==================== -->
   <div class="modal-overlay hidden" id="onboardingModal">
     <div class="wizard-box quiz-box">
       <div class="quiz-head">
         <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="quiz-logo" />
         <div>
-          <span class="winter-badge">❄ AetherIDE v1.3 • Быстрая настройка</span>
-          <h3>Настроим помощь и интерфейс под тебя</h3>
-          <p class="setting-sub">Выбери уровень знаний Java и режим работы — всё можно поменять позже</p>
+          <span class="winter-badge">AetherIDE v1.4 • Настройка среды</span>
+          <h3>Настройте уровень подсказок и стиль</h3>
+          <p class="setting-sub">В любой момент можно изменить в Настройках</p>
         </div>
       </div>
       <div class="wizard-body">
         <div>
-          <label class="field-label">1. Твой уровень знаний Java и плагинов</label>
+          <label class="field-label">1. Уровень знаний Java и Minecraft API</label>
           <div class="quiz-grid-3">
             <button class="quiz-card" data-quiz-skill="beginner">
-              <span class="quiz-ico">🌱</span><strong>Новичок</strong>
-              <small>Подробные подсказки вызовов, ментор по строкам и переходы в Wiki</small>
+              <strong>Новичок</strong>
+              <small>Подробные подсказки вызовов, объяснение строк и ссылки на Wiki</small>
             </button>
             <button class="quiz-card active" data-quiz-skill="intermediate">
-              <span class="quiz-ico">⚡</span><strong>Средний</strong>
-              <small>Краткие подсказки функций и автоисправление ошибок Quick-Fix</small>
+              <strong>Средний</strong>
+              <small>Сбалансированные подсказки и быстрые автоисправления</small>
             </button>
             <button class="quiz-card" data-quiz-skill="pro">
-              <span class="quiz-ico">🛡</span><strong>Профи</strong>
-              <small>Компактные сигнатуры по Ctrl+Space без лишних уведомлений</small>
+              <strong>Профи</strong>
+              <small>Только сигнатуры по Ctrl+Space, без лишних панелей</small>
             </button>
           </div>
         </div>
         <div>
-          <label class="field-label">2. Режим работы интерфейса</label>
+          <label class="field-label">2. Оформление интерфейса</label>
           <div class="quiz-grid-3">
-            <button class="quiz-card" data-quiz-mode="work">
-              <span class="quiz-ico">🎯</span><strong>Работа</strong>
-              <small>Строгий фокус без снега и отвлекающих эффектов</small>
+            <button class="quiz-card active" data-quiz-mode="work">
+              <strong>Строгий (Официальный)</strong>
+              <small>Чистый студийный интерфейс без отвлекающих эффектов</small>
             </button>
-            <button class="quiz-card active" data-quiz-mode="lite">
-              <span class="quiz-ico">❄</span><strong>Лайт</strong>
-              <small>Зимний стиль Aetherdev и все инструменты под рукой</small>
+            <button class="quiz-card" data-quiz-mode="lite">
+              <strong>Зимний</strong>
+              <small>Фирменный лёгкий снегопад и северное сияние Aetherdev</small>
             </button>
             <button class="quiz-card" data-quiz-mode="minimal">
-              <span class="quiz-ico">✦</span><strong>Минимал</strong>
-              <small>Чистый Zen-экран — максимум места под код</small>
+              <strong>Минимал (Zen)</strong>
+              <small>Скрывает боковые панели — максимум места для кода</small>
             </button>
           </div>
         </div>
         <div class="update-actions">
           <button class="action-pill" id="skipQuizBtn">Пропустить</button>
-          <button class="action-pill action-pill-frost" id="finishQuizBtn">Применить и начать →</button>
+          <button class="action-pill action-pill-primary" id="finishQuizBtn">Применить →</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== NEW PLUGIN CREATOR MODAL ==================== -->
+  <!-- ==================== NEW PLUGIN WIZARD ==================== -->
   <div class="modal-overlay hidden" id="pluginWizardModal">
     <div class="wizard-box">
       <div class="settings-head">
         <div>
-          <h3>✦ Мастер создания плагина — AetherIDE</h3>
-          <p>По умолчанию создаётся в C:\Program Files\AetherIDE\Projects</p>
+          <h3>Мастер создания плагина</h3>
+          <p>Готовый проект Paper / Spigot / Velocity с реальной сборкой .jar</p>
         </div>
         <button class="subtle-icon-btn" id="closePluginWizardBtn">✕</button>
       </div>
@@ -561,7 +459,7 @@
             <label class="field-label">Папка сохранения</label>
             <div class="folder-pick-row">
               <input class="clean-input" id="npDir" readonly />
-              <button class="action-pill" id="npPickDirBtn">Выбрать...</button>
+              <button class="action-pill" id="npPickDirBtn">Выбрать…</button>
             </div>
           </div>
         </div>
@@ -576,19 +474,19 @@
         </div>
         <div class="update-actions">
           <button class="action-pill" id="cancelPluginWizardBtn">Отмена</button>
-          <button class="action-pill action-pill-frost" id="confirmCreatePluginBtn">Создать плагин</button>
+          <button class="action-pill action-pill-primary" id="confirmCreatePluginBtn">Создать плагин</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MINECRAFT INVENTORY GUI DESIGNER MODAL ==================== -->
+  <!-- ==================== GUI DESIGNER MODAL ==================== -->
   <div class="modal-overlay hidden" id="guiDesignerModal">
     <div class="wizard-box gui-modal-box">
       <div class="settings-head">
         <div>
-          <h3>▦ Визуальный дизайнер GUI-меню Minecraft</h3>
-          <p>Кликните по слотам сундука и сгенерируйте Java-код</p>
+          <h3>Дизайнер GUI-меню Minecraft</h3>
+          <p>Кликните по слотам и сгенерируйте Java-код меню</p>
         </div>
         <button class="subtle-icon-btn" id="closeGuiDesignerBtn">✕</button>
       </div>
@@ -596,7 +494,7 @@
         <div class="wiz-grid">
           <div><label class="field-label">Заголовок меню</label><input class="clean-input" id="guiTitleInput" value="Меню Aetherdev" /></div>
           <div>
-            <label class="field-label">Размер сундука</label>
+            <label class="field-label">Размер</label>
             <select class="clean-select" id="guiSizeSelect">
               <option value="27">27 слотов (3 ряда)</option>
               <option value="54">54 слота (6 рядов)</option>
@@ -607,16 +505,16 @@
           <div style="flex:1;">
             <label class="field-label">Предмет</label>
             <select class="clean-select" id="guiMatSelect">
-              <option value="DIAMOND">💎 DIAMOND</option>
-              <option value="NETHER_STAR">✦ NETHER_STAR</option>
-              <option value="DIAMOND_SWORD">⚔ DIAMOND_SWORD</option>
-              <option value="EMERALD">◆ EMERALD</option>
-              <option value="GOLD_INGOT">▰ GOLD_INGOT</option>
-              <option value="CHEST">▣ CHEST</option>
-              <option value="BOOK">📖 BOOK</option>
-              <option value="GRAY_STAINED_GLASS_PANE">░ GLASS_PANE</option>
-              <option value="BARRIER">✖ BARRIER</option>
-              <option value="CLEAR">⌫ Очистить слот</option>
+              <option value="DIAMOND">DIAMOND</option>
+              <option value="NETHER_STAR">NETHER_STAR</option>
+              <option value="DIAMOND_SWORD">DIAMOND_SWORD</option>
+              <option value="EMERALD">EMERALD</option>
+              <option value="GOLD_INGOT">GOLD_INGOT</option>
+              <option value="CHEST">CHEST</option>
+              <option value="BOOK">BOOK</option>
+              <option value="GRAY_STAINED_GLASS_PANE">GLASS_PANE</option>
+              <option value="BARRIER">BARRIER</option>
+              <option value="CLEAR">Очистить слот</option>
             </select>
           </div>
           <div style="flex:1;"><label class="field-label">Название предмета</label><input class="clean-input" id="guiItemNameInput" value="Награда Aether" /></div>
@@ -624,7 +522,7 @@
         <div class="mc-chest-grid" id="mcChestGrid"></div>
         <div class="update-actions">
           <button class="action-pill" id="guiClearAllBtn">Очистить</button>
-          <button class="action-pill action-pill-frost" id="guiGenerateCodeBtn">⚡ Сгенерировать Java</button>
+          <button class="action-pill action-pill-primary" id="guiGenerateCodeBtn">Сгенерировать Java</button>
         </div>
       </div>
     </div>
@@ -635,36 +533,39 @@
     <div class="palette-box">
       <div class="palette-head">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
-        <input type="text" id="paletteInput" placeholder="Поиск файлов, Wiki, Ренеймер, Антивирус, Музыка..." autocomplete="off" />
+        <input type="text" id="paletteInput" placeholder="Поиск файлов, Wiki, Сборка .jar, Декомпилятор, Музыка…" autocomplete="off" />
         <span class="search-shortcut">ESC</span>
       </div>
       <div class="palette-items" id="paletteItems"></div>
     </div>
   </div>
 
-  <!-- ==================== AUTO-UPDATE MODAL ==================== -->
+  <!-- ==================== REAL AUTO-UPDATE MODAL ==================== -->
   <div class="modal-overlay hidden" id="updateModal">
     <div class="update-box">
       <div class="update-hero">
         <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="update-logo" />
         <div>
-          <span class="winter-badge">❄ AetherIDE Auto-Update</span>
-          <h3>Доступна новая версия AetherIDE</h3>
+          <span class="winter-badge">AetherIDE Auto-Update</span>
+          <h3>Доступна новая версия</h3>
           <p class="update-versions">
-            У вас <strong id="updCurrentVer">v1.3.0</strong> — вышла <strong class="ver-new" id="updLatestVer">v1.3.0</strong>
+            Текущая: <strong id="updCurrentVer">v1.4.0</strong> → Новая: <strong class="ver-new" id="updLatestVer">v1.4.0</strong>
           </p>
         </div>
       </div>
       <div class="update-notes-wrap">
-        <div class="update-notes-title">Что нового:</div>
+        <div class="update-notes-title">Изменения в релизе:</div>
         <ul class="update-notes-list" id="updNotesList"></ul>
       </div>
+      <div class="upd-progress-wrap hidden" id="updProgressWrap">
+        <div class="upd-prog-track"><div class="upd-prog-fill" id="updProgFill"></div></div>
+        <div class="upd-prog-meta" id="updProgText">Подготовка загрузки…</div>
+      </div>
       <div class="update-actions" id="updActions">
-        <button class="action-pill" id="updLaterBtn">Чуть позже</button>
-        <button class="action-pill action-pill-frost" id="updNowBtn">Обновить сейчас</button>
+        <button class="action-pill" id="updLaterBtn">Позже</button>
+        <button class="action-pill action-pill-primary" id="updNowBtn">Скачать и установить</button>
       </div>
     </div>
   </div>
@@ -674,44 +575,44 @@
     <div class="settings-box">
       <div class="settings-head">
         <div>
-          <h3>Настройки AetherIDE v1.3.0</h3>
-          <p>Режимы, помощь Java, AetherWave, звуки клавиш и оформление</p>
+          <h3>Настройки AetherIDE v1.4.0</h3>
+          <p>Оформление, помощь по Java, клавиатура и автообновление</p>
         </div>
         <button class="subtle-icon-btn" id="closeSettingsBtn">✕</button>
       </div>
       <div class="settings-body">
         <div class="setting-block">
-          <label>Режим интерфейса</label>
+          <label>Стиль интерфейса</label>
           <div class="chip-row">
-            <button class="ui-chip" data-set-mode="work">🎯 Работа</button>
-            <button class="ui-chip active" data-set-mode="lite">❄ Лайт</button>
-            <button class="ui-chip" data-set-mode="minimal">✦ Минимал</button>
+            <button class="ui-chip active" data-set-mode="work">Строгий</button>
+            <button class="ui-chip" data-set-mode="lite">Зимний</button>
+            <button class="ui-chip" data-set-mode="minimal">Минимал</button>
           </div>
         </div>
 
         <div class="setting-block">
           <label>Уровень помощи по Java</label>
           <div class="chip-row">
-            <button class="ui-chip" data-set-skill="beginner">🌱 Новичок</button>
-            <button class="ui-chip active" data-set-skill="intermediate">⚡ Средний</button>
-            <button class="ui-chip" data-set-skill="pro">🛡 Профи</button>
-            <button class="ui-chip" id="reopenQuizBtn">Пройти опрос</button>
+            <button class="ui-chip" data-set-skill="beginner">Новичок</button>
+            <button class="ui-chip active" data-set-skill="intermediate">Средний</button>
+            <button class="ui-chip" data-set-skill="pro">Профи</button>
+            <button class="ui-chip" id="reopenQuizBtn">Опрос</button>
           </div>
         </div>
 
         <div class="setting-block">
-          <label>Звук механической клавиатуры (ASMR • 0 КБ)</label>
+          <label>Звук механической клавиатуры (0 КБ)</label>
           <div class="chip-row">
-            <button class="ui-chip active" data-keysound="off">🔇 Выкл</button>
-            <button class="ui-chip" data-keysound="thock">⌨ Thock (Мягкий)</button>
-            <button class="ui-chip" data-keysound="ice">❄ Ice Click</button>
+            <button class="ui-chip active" data-keysound="off">Выкл</button>
+            <button class="ui-chip" data-keysound="thock">Thock</button>
+            <button class="ui-chip" data-keysound="ice">Ice Click</button>
           </div>
         </div>
 
         <div class="setting-row-between">
           <div>
             <strong>Автозакрытие скобок и кавычек</strong>
-            <p class="setting-sub">Автоматически дополняет {}, (), "", '' при вводе</p>
+            <p class="setting-sub">Дополняет {}, (), [], "", '' при вводе</p>
           </div>
           <label class="switch">
             <input type="checkbox" id="toggleAutoCloseCheck" checked />
@@ -721,20 +622,23 @@
 
         <div class="setting-row-between">
           <div>
-            <strong>Зимние эффекты (снег и иней)</strong>
-            <p class="setting-sub">В режиме «Работа» автоматически отключаются</p>
+            <strong>Зимний снег (эффект фона)</strong>
+            <p class="setting-sub">В строгом режиме по умолчанию отключён</p>
           </div>
           <label class="switch">
-            <input type="checkbox" id="toggleWinterCheck" checked />
+            <input type="checkbox" id="toggleWinterCheck" />
             <span class="slider"></span>
           </label>
         </div>
 
         <div class="setting-block">
-          <label>Студия и автообновление</label>
+          <label>Официальная студия и обновления</label>
           <div class="repo-card">
-            <div class="repo-url">aetherdev.pro • pauc-java/AetherIDE</div>
-            <button class="action-pill action-pill-frost" id="settingsCheckUpdBtn">Обновления</button>
+            <div class="repo-url">Aetherdev.pro • pauc-java/AetherIDE</div>
+            <div style="display:flex;gap:6px;">
+              <button class="action-pill" id="settingsOpenSiteBtn">aetherdev.pro</button>
+              <button class="action-pill action-pill-primary" id="settingsCheckUpdBtn">Проверить обновления</button>
+            </div>
           </div>
         </div>
       </div>

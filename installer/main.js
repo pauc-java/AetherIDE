@@ -9,7 +9,7 @@ const https = require("https");
 const http = require("http");
 const { spawn, spawnSync } = require("child_process");
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const REPO = "pauc-java/AetherIDE";
 const DOWNLOAD_URL = `https://github.com/${REPO}/releases/download/v${VERSION}/AetherIDE-${VERSION}-Portable.exe`;
 

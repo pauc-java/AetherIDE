@@ -285,7 +285,7 @@
     ctx.font = '600 11.5px "Inter", sans-serif';
     ctx.fillStyle = "rgba(191, 219, 254, 0.72)";
     ctx.textAlign = "right";
-    ctx.fillText("❄ Создано в AetherIDE v1.3.0  •  aetherdev.pro", rx + winW - 4, ry + winH + 26);
+    ctx.fillText("Создано в AetherIDE v1.4.0  •  aetherdev.pro", rx + winW - 4, ry + winH + 26);
 
     const dataUrl = canvas.toDataURL("image/png");
     const a = document.createElement("a");

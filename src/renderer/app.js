@@ -1,12 +1,10 @@
 /* ============================================================
-   AetherIDE v1.3.0 — Studio Edition Renderer (Aetherdev.pro)
-   Full Feature Set:
-    - Plugin & Class Renamer + Antivirus + Real CFR/javap Decompiler
-    - Local Minecraft Server & /plugins Manager + Live Console
-    - AetherWave ("Моя Волна") Zero-Registration Built-in Music Player
-    - Rotating Aetherdev.pro Studio Banner + Code Snapshot PNG Export
-    - Minecraft MOTD Live Preview + ItemStack Builder + Bookmarks
-    - Coding Session Timer + Pomodoro + Mechanical Key Sound (0 KB)
+   AetherIDE v1.4.0 — Official Studio Edition (Aetherdev.pro)
+   - Real .JAR Plugin Builder (JDK javac + cached Spigot/Adventure SDK + jar + Gradle/Maven)
+   - Full .JAR Decompiler (Auto-CFR, Package Tree, Resource Viewer, Full Project Export) & Antivirus
+   - 105 TikTok & YouTube Hits + Online Song Search + 24/7 Live Radio (Zero Registration)
+   - Real Auto-Updater (Desktop in-app download & launch + Android APK live check)
+   - Clean Official Studio UI + Optimized Android Mobile Layout
    ============================================================ */
 
 (function () {
@@ -58,9 +56,19 @@
       }
     },
     build: {
+      async sdkStatus() { return { sdk: { ready: false, present: 0, total: 12 }, tools: {} }; },
+      async ensureSdk() { return { ready: false, present: 0, total: 12 }; },
       async run() {
-        return { logs: ["> AetherBuild Mobile: проверка анализатором кода (Java/YAML/XML/Gradle)"], errors: [] };
-      }
+        return {
+          success: true,
+          engine: "Mobile Analyzer",
+          logs: ["> AetherBuild Mobile: синтаксический анализ Java/YAML/XML выполнен. Полная компиляция .jar доступна на ПК (Windows/Linux/macOS)."],
+          errors: [],
+          outputJarPath: null
+        };
+      },
+      showInFolder() {},
+      onLog() {}
     },
     github: {
       async status() {
@@ -135,7 +143,59 @@
       onLog() {}, onExit() {}
     },
     music: { async pickTracks() { return []; } },
-    update: { async check() { return { currentVersion: "1.3.0", latestVersion: "1.3.0", updateAvailable: false }; } },
+    update: {
+      async check() {
+        const cur = "1.4.0";
+        const cmp = (a, b) => {
+          const pa = String(a).replace(/^v/i, "").split(".").map(Number);
+          const pb = String(b).replace(/^v/i, "").split(".").map(Number);
+          for (let i = 0; i < 3; i++) {
+            if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+            if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+          }
+          return 0;
+        };
+        try {
+          const r = await fetch("https://api.github.com/repos/pauc-java/AetherIDE/releases/latest");
+          if (r.ok) {
+            const rel = await r.json();
+            const latest = String(rel.tag_name || cur).replace(/^v/i, "");
+            const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name));
+            return {
+              currentVersion: cur,
+              latestVersion: latest,
+              tag: rel.tag_name || `v${latest}`,
+              notes: String(rel.body || "").split(/\r?\n/).map((l) => l.replace(/^[-*•#\s]+/, "").trim()).filter((l) => l.length > 4).slice(0, 6),
+              downloadUrl: (apk && apk.browser_download_url) || rel.html_url || "https://github.com/pauc-java/AetherIDE/releases",
+              assetUrl: apk ? apk.browser_download_url : null,
+              assetName: apk ? apk.name : null,
+              updateAvailable: cmp(latest, cur) > 0
+            };
+          }
+        } catch {}
+        try {
+          const r2 = await fetch("https://raw.githubusercontent.com/pauc-java/AetherIDE/main/updates/latest.json");
+          if (r2.ok) {
+            const m = await r2.json();
+            const latest = m.version || cur;
+            return {
+              currentVersion: cur,
+              latestVersion: latest,
+              tag: m.tag || `v${latest}`,
+              notes: m.notes || [],
+              downloadUrl: `https://github.com/pauc-java/AetherIDE/releases/download/v${latest}/AetherIDE-${latest}-Android.apk`,
+              updateAvailable: cmp(latest, cur) > 0
+            };
+          }
+        } catch {}
+        return { currentVersion: cur, latestVersion: cur, updateAvailable: false };
+      },
+      async install({ assetUrl, downloadUrl }) {
+        window.open(assetUrl || downloadUrl, "_blank");
+        return { launched: false };
+      },
+      onProgress() {}
+    },
     openExternal(url) { window.open(url, "_blank"); }
   };
 
@@ -144,6 +204,7 @@
   const Wiki = window.AetherWiki;
   const Assist = window.AetherAssist;
   const Wave = window.AetherWave;
+  const MusicMeta = window.AetherMusicMeta;
   const Extras = window.AetherExtras;
 
   const INITIAL_FILES = {
@@ -173,6 +234,34 @@ public final class AeFunSettings extends JavaPlugin {
     @Override
     public void onDisable() {
         this.getLogger().info("AeFunSettings отключен.");
+    }
+}
+`
+    },
+    "src/main/java/aether/dev/pro/SettingsListener.java": {
+      id: "src/main/java/aether/dev/pro/SettingsListener.java",
+      name: "SettingsListener.java",
+      lang: "java",
+      icon: "J",
+      iconClass: "ico-java",
+      dirty: false,
+      content: `package aether.dev.pro;
+
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+
+public class SettingsListener implements Listener {
+
+    private final AeFunSettings plugin;
+
+    public SettingsListener(AeFunSettings plugin) {
+        this.plugin = plugin;
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        plugin.getLogger().info("Игрок подключился: " + event.getPlayer().getName());
     }
 }
 `
@@ -282,10 +371,22 @@ pluginManagement {
     activeLine: 1,
     activeCol: 1,
     dockTab: "terminal",
-    winterMode: true,
-    workMode: localStorage.getItem("aether_work_mode") || "lite",
+    winterMode: false,
+    workMode: localStorage.getItem("aether_work_mode") || "work",
     skillLevel: localStorage.getItem("aether_skill_level") || "intermediate",
     isBuilding: false,
+    buildMode: "auto",
+    sdkStatus: { ready: false, present: 0, total: 12 },
+    lastBuiltJar: null,
+    lastBuiltJarSize: 0,
+    explorerTab: "files",
+    secTab: "classes",
+    jarSearch: "",
+    musicTab: "chart",
+    musicCat: "tiktok",
+    musicQuery: "",
+    musicRadioTag: "phonk",
+    helpersTab: "wiki",
     jdks: [],
     selectedJdk: null,
     jarReport: null,
@@ -303,24 +404,24 @@ pluginManagement {
     typedChars: 0,
     pomodoro: { active: false, leftSec: 1500 },
     motd: {
-      l1: "&#93c5fd&lAETHERDEV &8» &fЗимний сезон &b1.21.4 &7[Открытие!]",
-      l2: "&#5b8def✦ &7Новые данжи, боссы и квесты • &faetherdev.pro"
+      l1: "&#93c5fd&lAETHERDEV &8» &fСервер &b1.21.4 &7[Онлайн]",
+      l2: "&#5b8def✦ &7Плагины и сборки • &faetherdev.pro"
     },
     wikiQuery: "",
     wikiCategory: "Все",
     activeWikiArticle: null,
     github: { connected: false, user: null, repos: [], loading: true },
-    mm: { text: "❄ AetherIDE • Aetherdev.pro", c1: "#e2e8f0", c2: "#5b8def", bold: true },
+    mm: { text: "AetherIDE • Aetherdev.pro", c1: "#e2e8f0", c2: "#5b8def", bold: true },
     guiDesigner: { size: 27, slots: { 13: { mat: "NETHER_STAR", name: "Меню Aetherdev" }, 22: { mat: "BARRIER", name: "Закрыть" } } },
     projectConfig: { name: "AeFunSettings", groupId: "aether.dev.pro", version: "1.0.0", javaMajor: 21, api: "paper" },
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "❄ AetherIDE v1.3.0 — Studio Edition (Ренеймер • Антивирус • CFR • Сервер • AetherWave • MOTD)" },
-      { type: "dim", text: "Официальная студия: https://aetherdev.pro • Репозиторий: pauc-java/AetherIDE" }
+      { type: "info", text: "AetherIDE v1.4.0 — Official Studio Edition (Aetherdev.pro)" },
+      { type: "dim", text: "Нажмите «▶ Собрать .jar» для реальной компиляции и упаковки плагина." }
     ],
     updateInfo: null,
-    currentVersion: "1.3.0",
+    currentVersion: "1.4.0",
     callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
@@ -619,7 +720,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     const res = await api.github.status();
     state.github = { ...res, loading: false };
     document.getElementById("ghOnlineDot").classList.toggle("hidden", !res.connected);
-    statusGhText.textContent = res.connected ? `GitHub: @${res.user.login}` : "GitHub: не подключён";
+    if (statusGhText) statusGhText.textContent = res.connected ? `GitHub: @${res.user.login}` : "GitHub: не подключён";
     if (state.view === "github") renderSidebar();
   }
 
@@ -919,33 +1020,37 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     }
   }
 
-  // -------------------- JDKs & BUILD --------------------
+  // -------------------- JDKs & REAL .JAR BUILDER --------------------
   async function loadSystemJdks() {
     if (!api) return;
     const data = await api.system.getJdks();
     state.jdks = data.jdks || [];
     state.hasCfr = Boolean(data.hasCfr);
+    if (data.sdkStatus) state.sdkStatus = data.sdkStatus;
     state.defaultProjectsDir = data.defaultProjectsDir || state.defaultProjectsDir;
-    document.getElementById("npDir").value = state.defaultProjectsDir;
+    const npDir = document.getElementById("npDir");
+    if (npDir) npDir.value = state.defaultProjectsDir;
     if (state.jdks.length > 0) {
       const def = state.jdks.find((j) => j.isDefault) || state.jdks[0];
       selectJdk(def, false);
-      state.terminalEntries.push({ type: "info", text: `✦ Найдено JDK на ПК: ${state.jdks.map((j) => `Java ${j.major} (${j.version})`).join(" • ")}` });
+      state.terminalEntries.push({ type: "info", text: `Обнаружены JDK: ${state.jdks.map((j) => `Java ${j.major} (${j.version})`).join(" • ")}` });
     } else {
-      statusJdkText.textContent = "Java не найдена";
+      statusJdkText.textContent = "JDK не найден";
     }
     const sel = document.getElementById("npJava");
-    const vers = Array.from(new Set([...state.jdks.map((j) => j.major).filter(Boolean), 25, 21, 17])).sort((a, b) => b - a);
-    sel.innerHTML = vers
-      .map((v) => `<option value="${v}" ${state.selectedJdk && state.selectedJdk.major === v ? "selected" : ""}>Java ${v}${state.jdks.some((j) => j.major === v) ? " (установлена)" : ""}</option>`)
-      .join("");
+    if (sel) {
+      const vers = Array.from(new Set([...state.jdks.map((j) => j.major).filter(Boolean), 25, 21, 17])).sort((a, b) => b - a);
+      sel.innerHTML = vers
+        .map((v) => `<option value="${v}" ${state.selectedJdk && state.selectedJdk.major === v ? "selected" : ""}>Java ${v}${state.jdks.some((j) => j.major === v) ? " (установлена)" : ""}</option>`)
+        .join("");
+    }
     renderDock();
   }
 
   function selectJdk(jdk, showToast = true) {
     state.selectedJdk = jdk;
     state.projectConfig.javaMajor = jdk.major || 21;
-    statusJdkText.textContent = `JDK ${jdk.major} (${jdk.version})`;
+    statusJdkText.textContent = `JDK ${jdk.major}`;
     analyzeAllFiles();
     if (state.view === "builder") renderSidebar();
     if (showToast) notify(`Выбрана ${jdk.label}`);
@@ -957,60 +1062,74 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     state.buildErrors = [];
     const btn = document.getElementById("buildBtn");
     btn.classList.add("is-building");
-    btn.querySelector("span").textContent = "Сборка...";
+    btn.querySelector("span").textContent = "Сборка…";
     statusDot.className = "status-dot busy";
-    statusText.textContent = "Сборка...";
+    statusText.textContent = "Сборка .jar…";
     dockCard.classList.remove("collapsed");
     state.dockTab = "terminal";
 
     analyzeAllFiles();
-    const analyzerErrors = getAllDiagnostics().filter((d) => d.severity === "error");
-    state.terminalEntries = [{ type: "info", text: `> AetherBuild: ${state.projectName} (${state.selectedJdk ? state.selectedJdk.label : "JDK " + state.projectConfig.javaMajor})` }];
+    state.terminalEntries = [
+      { type: "info", text: `▶ Сборка плагина ${state.projectName} (${state.selectedJdk ? state.selectedJdk.label : "JDK " + state.projectConfig.javaMajor})…` }
+    ];
     renderDock();
 
-    let javacErrors = [];
-    if (api) {
-      const filesPayload = {};
-      for (const f of Object.values(state.files)) {
-        if (!f.isDecompiled) filesPayload[f.id] = f.content;
-      }
-      const res = await api.build.run({
-        files: filesPayload,
-        javaMajor: state.selectedJdk ? state.selectedJdk.major : state.projectConfig.javaMajor,
-        projectDir: state.rootDir
-      });
-      for (const l of res.logs || []) state.terminalEntries.push({ type: "dim", text: l });
-      javacErrors = (res.errors || []).filter((e) => e.severity === "error");
-      state.buildErrors = res.errors || [];
-    }
-
-    const merged = [...analyzerErrors];
-    for (const je of javacErrors) {
-      if (!merged.some((e) => e.file === je.file && e.line === je.line)) merged.push(je);
-    }
-
-    setTimeout(() => {
-      state.isBuilding = false;
-      btn.classList.remove("is-building");
-      btn.querySelector("span").textContent = "Сборка";
-      if (merged.length > 0) {
-        statusDot.className = "status-dot err";
-        statusText.textContent = `Ошибок: ${merged.length}`;
-        state.terminalEntries.push({ type: "dim", text: "Нажмите на ошибку, чтобы перейти прямо к строке:" });
-        for (const err of merged) {
-          state.terminalEntries.push({ type: "err-link", file: err.file, line: err.line, text: `✖ ${err.file}:${err.line} — ${err.message}` });
+    let res = { success: false, logs: [], errors: [], outputJarPath: null };
+    try {
+      if (api) {
+        const filesPayload = {};
+        for (const f of Object.values(state.files)) {
+          if (!f.isDecompiled) filesPayload[f.id] = f.content;
         }
-        state.terminalEntries.push({ type: "dim", text: "BUILD FAILED" });
-        notify(`Ошибок при сборке: ${merged.length}. Нажмите на ошибку или «⚡ Исправить всё».`);
-      } else {
-        statusDot.className = "status-dot";
-        statusText.textContent = "Готово";
-        state.terminalEntries.push({ type: "ok", text: `BUILD SUCCESSFUL • ${state.projectName}-${state.projectConfig.version}.jar` });
-        notify(`Сборка успешна: ${state.projectName}-${state.projectConfig.version}.jar`);
+        res = await api.build.run({
+          files: filesPayload,
+          javaMajor: state.selectedJdk ? state.selectedJdk.major : state.projectConfig.javaMajor,
+          projectDir: state.rootDir,
+          buildMode: state.buildMode || "auto"
+        });
+        state.buildErrors = res.errors || [];
+        if (api.build.sdkStatus) {
+          const st = await api.build.sdkStatus(state.rootDir);
+          if (st && st.sdk) state.sdkStatus = st.sdk;
+        }
       }
-      updateDiagnosticsUI();
-      renderDock();
-    }, 280);
+    } catch (err) {
+      state.terminalEntries.push({ type: "dim", text: `Ошибка сборки: ${err.message}` });
+    }
+
+    const hardErrors = (res.errors || []).filter((e) => e.severity === "error");
+    state.isBuilding = false;
+    btn.classList.remove("is-building");
+    btn.querySelector("span").textContent = "▶ Собрать .jar";
+
+    if (!res.success || hardErrors.length > 0) {
+      statusDot.className = "status-dot err";
+      statusText.textContent = hardErrors.length ? `Ошибок: ${hardErrors.length}` : "Ошибка сборки";
+      for (const err of hardErrors) {
+        state.terminalEntries.push({ type: "err-link", file: err.file, line: err.line, text: `✖ ${err.file}:${err.line} — ${err.message}` });
+      }
+      state.terminalEntries.push({ type: "dim", text: "BUILD FAILED" });
+      notify(hardErrors.length ? `Ошибок компиляции: ${hardErrors.length}` : "Сборка завершилась с ошибкой — смотрите консоль");
+    } else {
+      statusDot.className = "status-dot";
+      statusText.textContent = "Готово";
+      if (res.outputJarPath) {
+        state.lastBuiltJar = res.outputJarPath;
+        state.lastBuiltJarSize = res.outputJarSizeKB || 0;
+        state.terminalEntries.push({
+          type: "ok",
+          text: `✓ СОБРАН РЕАЛЬНЫЙ .JAR: ${res.outputJarPath} (${res.outputJarSizeKB} КБ)`
+        });
+        notify(`Плагин собран (${res.outputJarSizeKB} КБ): ${res.outputJarPath.split(/[\\/]/).pop()}`);
+      } else {
+        state.terminalEntries.push({ type: "ok", text: "✓ Проверка завершена без ошибок." });
+        notify("Проверка кода пройдена без ошибок");
+      }
+    }
+    updateDiagnosticsUI();
+    renderDock();
+    dockBody.scrollTop = dockBody.scrollHeight;
+    if (state.view === "builder" || state.view === "server") renderSidebar();
   }
 
   function jumpToLine(fileId, lineNumber) {
@@ -1080,197 +1199,160 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   function renderSidebar() {
     document.querySelectorAll(".rail-item[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
     const titles = {
-      explorer: "EXPLORER",
-      rename: "РЕНЕЙМЕР & ПОИСК",
-      security: "АНТИВИРУС & JAR",
-      server: "MINECRAFT СЕРВЕР",
-      builder: "СБОРКА & JDK",
-      wiki: "MINECRAFT WIKI",
-      music: "AETHERWAVE МУЗЫКА",
-      github: "GITHUB STUDIO",
-      helpers: "УТИЛИТЫ & GUI"
+      explorer: "ПРОЕКТ",
+      builder: "СБОРКА .JAR",
+      security: "ДЕКОМПИЛЯТОР & ЗАЩИТА",
+      server: "СЕРВЕР MINECRAFT",
+      music: "МУЗЫКА • 105+ ХИТОВ",
+      helpers: "WIKI & ИНСТРУМЕНТЫ",
+      github: "GITHUB"
     };
-    sidebarTitle.textContent = titles[state.view] || "EXPLORER";
+    sidebarTitle.textContent = titles[state.view] || "ПРОЕКТ";
 
     if (state.view === "explorer") {
-      const allFiles = Object.values(state.files).filter((f) => !f.isDecompiled);
-      const totalLines = allFiles.reduce((s, f) => s + (f.content || "").split("\n").length, 0);
-      const allDiags = getAllDiagnostics();
-      const errs = allDiags.filter((d) => d.severity === "error").length;
-      const grade = errs === 0 ? "A+" : errs <= 2 ? "B" : "C";
-
-      const treeHtml = state.tree
-        ? `<div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>${renderTreeNodes(state.tree, 1)}`
-        : `<div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>` +
-          allFiles
-            .map((f) => `<div class="tree-row ${state.activeTab === f.id ? "active" : ""}" style="padding-left:22px" data-open="${escapeHtml(f.id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span></div>`)
-            .join("");
-
-      sidebarBody.innerHTML = `
-        ${treeHtml}
-        <div class="clean-card" style="margin-top:12px;">
-          <h4><span>Здоровье проекта</span><span class="frost-badge ${errs === 0 ? "ok-badge" : "warn-badge"}">${grade}</span></h4>
-          <p>Файлов: <strong>${allFiles.length}</strong> • Строк кода: <strong>${totalLines}</strong></p>
-          <div class="btn-row">
-            <button class="pill-btn-soft" id="expNewPluginBtn">+ Плагин</button>
-            <button class="pill-btn-soft" id="expOpenFolderBtn">Открыть</button>
-          </div>
+      const seg = `
+        <div class="seg-tabs">
+          <button class="seg-tab ${state.explorerTab === "files" ? "active" : ""}" data-exp-tab="files">Файлы</button>
+          <button class="seg-tab ${state.explorerTab === "rename" ? "active" : ""}" data-exp-tab="rename">Ренеймер и Поиск</button>
         </div>
       `;
-      document.getElementById("expNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
-      document.getElementById("expOpenFolderBtn").addEventListener("click", openFolderFromDisk);
-    } else if (state.view === "wiki") {
-      const cats = ["Все", "Paper / Bukkit API", "Java Core", "Сборка и Velocity"];
-      const q = state.wikiQuery.trim().toLowerCase();
-      const articles = Wiki.WIKI_ARTICLES.filter((a) => {
-        const catOk = state.wikiCategory === "Все" || a.category === state.wikiCategory;
-        const qOk = !q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.tags.some((t) => t.toLowerCase().includes(q));
-        return catOk && qOk;
-      });
 
-      sidebarBody.innerHTML = `
-        <input class="clean-input" id="wikiSearchInput" value="${escapeHtml(state.wikiQuery)}" placeholder="Поиск по Minecraft & Java Wiki..." />
-        <div class="wiki-cats">
-          ${cats.map((c) => `<button class="wiki-cat-btn ${state.wikiCategory === c ? "active" : ""}" data-wiki-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
-        </div>
-        ${articles
-          .map(
-            (a) => `
-            <div class="wiki-card" data-open-wiki="${escapeHtml(a.id)}">
-              <div class="wiki-thumb-wrap">
-                <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" class="wiki-thumb" />
-                <div class="wiki-thumb-overlay">
-                  <span class="frost-badge">${escapeHtml(a.category.split(" ")[0])}</span>
-                  <span class="frost-badge ok-badge">${escapeHtml(a.level)}</span>
-                </div>
-              </div>
-              <div class="wiki-card-body">
-                <div class="wiki-card-title">${escapeHtml(a.title)}</div>
-                <div class="wiki-card-desc">${escapeHtml(a.summary)}</div>
-              </div>
-            </div>
-          `
-          )
-          .join("")}
-      `;
-      const inp = document.getElementById("wikiSearchInput");
-      inp.addEventListener("input", () => {
-        state.wikiQuery = inp.value;
-        renderSidebar();
-        const ni = document.getElementById("wikiSearchInput");
-        if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
-      });
-    } else if (state.view === "github") {
-      const gh = state.github;
-      if (gh.connected && gh.user) {
+      if (state.explorerTab === "files") {
+        const allFiles = Object.values(state.files).filter((f) => !f.isDecompiled);
+        const totalLines = allFiles.reduce((s, f) => s + (f.content || "").split("\n").length, 0);
+        const allDiags = getAllDiagnostics();
+        const errs = allDiags.filter((d) => d.severity === "error").length;
+
+        const treeHtml = state.tree
+          ? `<div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>${renderTreeNodes(state.tree, 1)}`
+          : `<div class="tree-row"><span class="tree-chevron">⌄</span><span class="tree-icon ico-folder">▸</span>${escapeHtml(state.projectName)}</div>` +
+            allFiles
+              .map((f) => `<div class="tree-row ${state.activeTab === f.id ? "active" : ""}" style="padding-left:22px" data-open="${escapeHtml(f.id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span></div>`)
+              .join("");
+
         sidebarBody.innerHTML = `
-          <div class="gh-profile-card">
-            <img src="${escapeHtml(gh.user.avatarUrl)}" alt="GitHub" class="gh-avatar" />
-            <div style="min-width:0;flex:1;">
-              <strong style="display:block;font-size:13px;">${escapeHtml(gh.user.name)}</strong>
-              <span style="font-size:11.5px;color:var(--accent-bright);">@${escapeHtml(gh.user.login)}</span>
-              <span style="display:block;font-size:10.5px;color:var(--text-dim);">Подключён (${gh.method === "gh-cli" ? "GitHub CLI" : "Token"}) • Репозиториев: ${gh.user.publicRepos}</span>
+          ${seg}
+          ${treeHtml}
+          <div class="clean-card" style="margin-top:12px;">
+            <h4><span>Сводка проекта</span><span class="frost-badge ${errs === 0 ? "ok-badge" : "warn-badge"}">${errs === 0 ? "Чисто" : `${errs} ош.`}</span></h4>
+            <p>Файлов: <strong>${allFiles.length}</strong> • Строк: <strong>${totalLines}</strong></p>
+            <div class="btn-row">
+              <button class="pill-btn-soft" id="expNewPluginBtn">+ Новый плагин</button>
+              <button class="pill-btn-soft" id="expOpenFolderBtn">Открыть папку</button>
             </div>
-          </div>
-
-          <div class="clean-card">
-            <h4>Опубликовать плагин на GitHub</h4>
-            <label class="field-label">Имя репозитория</label>
-            <input class="clean-input" id="ghRepoName" value="${escapeHtml(state.projectName)}" />
-            <label class="field-label">Описание</label>
-            <input class="clean-input" id="ghRepoDesc" value="Minecraft плагин, созданный в AetherIDE (Aetherdev.pro)" />
-            <label class="field-label">Видимость</label>
-            <select class="clean-select" id="ghRepoVis">
-              <option value="public">Публичный (Public)</option>
-              <option value="private">Приватный (Private)</option>
-            </select>
-            <button class="pill-btn" id="ghPublishBtn">🚀 Выложить плагин на GitHub</button>
-            <button class="pill-btn-soft" id="ghQuickPushBtn" style="margin-top:6px;">↑ Быстрый Commit & Push</button>
-          </div>
-
-          <div class="clean-card">
-            <h4>Ваши репозитории</h4>
-            ${(gh.repos || [])
-              .map(
-                (r) => `
-                <div class="option-row" data-open-url="${escapeHtml(r.url)}">
-                  <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}</span>
-                  <span class="muted-tag">${r.private ? "Private" : "Public"}</span>
-                </div>
-              `
-              )
-              .join("")}
-            <button class="pill-btn-soft" id="ghRefreshBtn" style="margin-top:8px;">↻ Обновить список</button>
           </div>
         `;
-
-        document.getElementById("ghPublishBtn").addEventListener("click", async () => {
-          if (!state.rootDir) {
-            notify("Сначала создайте плагин (+ Плагин) или откройте папку с диска!");
-            toggleModal("pluginWizardModal", true);
-            return;
-          }
-          const btn = document.getElementById("ghPublishBtn");
-          btn.textContent = "Публикация...";
-          try {
-            const res = await api.github.publish({
-              projectDir: state.rootDir,
-              repoName: document.getElementById("ghRepoName").value.trim(),
-              description: document.getElementById("ghRepoDesc").value.trim(),
-              isPrivate: document.getElementById("ghRepoVis").value === "private"
-            });
-            state.terminalEntries.push({ type: "ok", text: `🚀 Плагин опубликован на GitHub: ${res.repoUrl}` });
-            renderDock();
-            notify(`Опубликовано: ${res.fullName}!`);
-            refreshGitHubStatus();
-            api.openExternal(res.repoUrl);
-          } catch (err) {
-            notify(`Ошибка GitHub: ${err.message}`);
-          } finally {
-            btn.textContent = "🚀 Выложить плагин на GitHub";
-          }
-        });
-
-        document.getElementById("ghQuickPushBtn").addEventListener("click", async () => {
-          if (!state.rootDir) return notify("Откройте папку проекта на диске");
-          try {
-            const res = await api.github.push({ projectDir: state.rootDir, message: "update: changes from AetherIDE" });
-            notify(res.message);
-          } catch (err) {
-            notify(`Ошибка Push: ${err.message}`);
-          }
-        });
-
-        document.getElementById("ghRefreshBtn").addEventListener("click", refreshGitHubStatus);
+        document.getElementById("expNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
+        document.getElementById("expOpenFolderBtn").addEventListener("click", openFolderFromDisk);
       } else {
         sidebarBody.innerHTML = `
+          ${seg}
           <div class="clean-card">
-            <h4>Подключение GitHub аккаунта</h4>
-            <p>Авторизуйтесь через GitHub CLI (<code>gh auth login</code>) или вставьте Personal Access Token (с правом <code>repo</code>).</p>
-            <label class="field-label">GitHub Personal Access Token</label>
-            <input class="clean-input" type="password" id="ghTokenInput" placeholder="ghp_xxxxxxxxxxxx..." />
-            <button class="pill-btn" id="ghConnectTokenBtn">Подключить по токену</button>
-            <button class="pill-btn-soft" id="ghRetryCliBtn" style="margin-top:6px;">↻ Проверить вход через gh CLI</button>
+            <h4>Ренеймер плагина и классов</h4>
+            <p>Заменяет имя плагина, класса или пакета по всему проекту и переименовывает .java/.kt файлы.</p>
+            <label class="field-label">Старое название</label>
+            <input class="clean-input" id="rnOldInput" value="${escapeHtml(state.projectName)}" />
+            <label class="field-label">Новое название</label>
+            <input class="clean-input" id="rnNewInput" placeholder="NewPluginName" />
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:11.5px;color:var(--text-soft);">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnFilesCheck" checked /> Переименовать .java / .kt файлы</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnCaseCheck" checked /> Учитывать регистр</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnWordCheck" /> Только целое слово</label>
+            </div>
+            <div id="rnPreviewBox" style="margin-top:7px;font-size:11.5px;color:var(--accent-bright);"></div>
+            <button class="pill-btn" id="rnApplyBtn">Переименовать в проекте</button>
+          </div>
+
+          <div class="clean-card">
+            <h4>Поиск текста по проекту</h4>
+            <input class="clean-input" id="globalSearchInput" placeholder="Поиск по всем файлам…" />
+            <div id="globalSearchResults"></div>
           </div>
         `;
-        document.getElementById("ghConnectTokenBtn").addEventListener("click", async () => {
-          const tok = document.getElementById("ghTokenInput").value.trim();
-          try {
-            await api.github.connectToken(tok);
-            notify("GitHub аккаунт успешно подключён!");
-            refreshGitHubStatus();
-          } catch (err) {
-            notify(`Ошибка входа: ${err.message}`);
+        const oldInp = document.getElementById("rnOldInput");
+        const newInp = document.getElementById("rnNewInput");
+        const previewBox = document.getElementById("rnPreviewBox");
+        const updatePreview = async () => {
+          const filesMap = {};
+          for (const f of Object.values(state.files)) if (!f.isDecompiled) filesMap[f.id] = f.content;
+          const p = await api.rename.preview({
+            files: filesMap,
+            oldName: oldInp.value,
+            newName: newInp.value,
+            matchCase: document.getElementById("rnCaseCheck").checked,
+            wholeWord: document.getElementById("rnWordCheck").checked
+          });
+          previewBox.textContent = p.totalMatches
+            ? `Найдено: ${p.totalMatches} совп. в ${p.affectedFiles.length} файл. (файлов к переим.: ${p.renamedFiles.length})`
+            : oldInp.value && newInp.value ? "Совпадений не найдено" : "";
+        };
+        ["rnOldInput", "rnNewInput", "rnCaseCheck", "rnWordCheck"].forEach((id) =>
+          document.getElementById(id).addEventListener("input", updatePreview)
+        );
+        document.getElementById("rnApplyBtn").addEventListener("click", async () => {
+          const oldName = oldInp.value.trim();
+          const newName = newInp.value.trim();
+          const renameFiles = document.getElementById("rnFilesCheck").checked;
+          const matchCase = document.getElementById("rnCaseCheck").checked;
+          const wholeWord = document.getElementById("rnWordCheck").checked;
+          if (!oldName || !newName || oldName === newName) return notify("Введите старое и новое название");
+          if (api.isDesktop && state.rootDir) {
+            try {
+              const res = await api.rename.applyDisk({ rootDir: state.rootDir, oldName, newName, renameFiles, matchCase, wholeWord });
+              if (res.project) loadDiskProject(res.project);
+              notify(`Заменено ${res.replacedOccurrences} совп. в ${res.updatedFilesCount} файлах`);
+            } catch (err) { notify(`Ошибка: ${err.message}`); }
+          } else {
+            const esc = oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(wholeWord ? `\\b${esc}\\b` : esc, matchCase ? "g" : "gi");
+            let total = 0;
+            const nextFiles = {};
+            const nextTabs = [];
+            for (const [id, f] of Object.entries(state.files)) {
+              if (f.isDecompiled) { nextFiles[id] = f; continue; }
+              total += (f.content.match(re) || []).length;
+              const updatedContent = f.content.replace(re, newName);
+              let newId = id;
+              let newFileName = f.name;
+              if (renameFiles && (f.name === `${oldName}.java` || f.name === `${oldName}.kt`)) {
+                newFileName = f.name.replace(oldName, newName);
+                newId = id.slice(0, id.length - f.name.length) + newFileName;
+              }
+              nextFiles[newId] = { ...f, id: newId, name: newFileName, content: updatedContent, dirty: true };
+              if (state.openTabs.includes(id)) nextTabs.push(newId);
+              if (state.activeTab === id) state.activeTab = newId;
+            }
+            state.files = nextFiles;
+            if (nextTabs.length) state.openTabs = nextTabs;
+            if (state.projectName === oldName) {
+              state.projectName = newName;
+              document.getElementById("activeProjectName").textContent = newName;
+            }
+            renderTabs(); renderEditorContent(); analyzeAllFiles(); renderSidebar();
+            notify(`Заменено "${oldName}" → "${newName}" (${total} совп.)`);
           }
         });
-        document.getElementById("ghRetryCliBtn").addEventListener("click", refreshGitHubStatus);
+
+        const inp = document.getElementById("globalSearchInput");
+        const out = document.getElementById("globalSearchResults");
+        inp.addEventListener("input", () => {
+          const q = inp.value.trim().toLowerCase();
+          if (!q) { out.innerHTML = ""; return; }
+          const hits = [];
+          for (const f of Object.values(state.files)) {
+            f.content.split("\n").forEach((ln, idx) => {
+              if (ln.toLowerCase().includes(q)) hits.push({ file: f.id, name: f.name, line: idx + 1, text: ln.trim() });
+            });
+          }
+          out.innerHTML = hits.slice(0, 25).map((h) => `<div class="option-row" data-jump-file="${escapeHtml(h.file)}" data-jump-line="${h.line}"><span style="overflow:hidden;text-overflow:ellipsis;max-width:155px;">${escapeHtml(h.text)}</span><span class="muted-tag">${escapeHtml(h.name)}:${h.line}</span></div>`).join("");
+        });
       }
     } else if (state.view === "builder") {
       const jdkHtml = state.jdks
         .map(
           (j) => `
           <div class="jdk-item ${state.selectedJdk && state.selectedJdk.id === j.id ? "active" : ""}" data-select-jdk="${escapeHtml(j.id)}">
-            <div class="jdk-item-top"><span>Java ${j.major} (${escapeHtml(j.version)})</span>${j.isDefault ? `<span class="frost-badge">ПК</span>` : ""}</div>
+            <div class="jdk-item-top"><span>Java ${j.major} (${escapeHtml(j.version)})</span>${j.isDefault ? `<span class="frost-badge">Основная</span>` : ""}</div>
             <div class="jdk-item-path" title="${escapeHtml(j.home)}">${escapeHtml(j.home)}</div>
           </div>
         `
@@ -1278,32 +1360,96 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         .join("");
 
       const cfg = state.projectConfig;
+      const sdk = state.sdkStatus || { ready: false, present: 0, total: 12 };
       sidebarBody.innerHTML = `
+        ${
+          state.lastBuiltJar
+            ? `
+          <div class="jar-output-card">
+            <strong>✓ Собранный плагин (${state.lastBuiltJarSize} КБ)</strong>
+            <code>${escapeHtml(state.lastBuiltJar)}</code>
+            <div class="btn-row">
+              <button class="pill-btn-soft" id="openBuiltJarDirBtn">Показать в папке</button>
+              <button class="pill-btn-soft" id="deployBuiltJarBtn">В /plugins сервера</button>
+            </div>
+          </div>
+        `
+            : ""
+        }
+
         <div class="clean-card">
-          <h4><span>Java на этом ПК</span><span class="frost-badge">${state.jdks.length}</span></h4>
-          ${jdkHtml || `<p>JDK не найдены</p>`}
-          <button class="pill-btn-soft" id="rescanJdkBtn" style="margin-top:8px;">↻ Обновить JDK</button>
+          <h4><span>Реальная сборка .jar</span><span class="frost-badge ${sdk.ready ? "ok-badge" : ""}">${sdk.ready ? "SDK Готов" : `SDK ${sdk.present}/${sdk.total}`}</span></h4>
+          <p>Компилирует Java через JDK <code>javac</code> с реальным Spigot/Paper 1.21.4 + Adventure SDK и упаковывает готовый <code>.jar</code>.</p>
+          <label class="field-label">Движок сборки</label>
+          <select class="clean-select" id="buildModeSelect">
+            <option value="auto" ${state.buildMode === "auto" ? "selected" : ""}>AetherBuild (Автономный .jar)</option>
+            <option value="gradle" ${state.buildMode === "gradle" ? "selected" : ""}>Gradle (gradlew / system)</option>
+            <option value="maven" ${state.buildMode === "maven" ? "selected" : ""}>Maven (mvnw / system)</option>
+          </select>
+          <button class="pill-btn" id="sidebarBuildRunBtn" style="margin-top:8px;">▶ Собрать реальный .jar</button>
+          ${!sdk.ready && api.isDesktop ? `<button class="pill-btn-soft" id="preloadSdkBtn" style="margin-top:6px;">⬇ Подгрузить Spigot/Paper SDK (~6 МБ)</button>` : ""}
         </div>
 
         <div class="clean-card">
-          <h4>Помощь с pom.xml и Gradle</h4>
+          <h4><span>Установленные JDK</span><span class="frost-badge">${state.jdks.length}</span></h4>
+          ${jdkHtml || `<p>JDK не найден. Установите JDK 17 или 21.</p>`}
+          <button class="pill-btn-soft" id="rescanJdkBtn" style="margin-top:8px;">↻ Обновить список JDK</button>
+        </div>
+
+        <div class="clean-card">
+          <h4>Конфигурация pom.xml / Gradle</h4>
           <label class="field-label">Имя плагина</label>
           <input class="clean-input" id="wizName" value="${escapeHtml(cfg.name)}" />
           <label class="field-label">Group ID</label>
           <input class="clean-input" id="wizGroup" value="${escapeHtml(cfg.groupId)}" />
-          <label class="field-label">Версия Java</label>
+          <label class="field-label">Целевая Java</label>
           <select class="clean-select" id="wizJava">${[25, 21, 17].map((v) => `<option value="${v}" ${Number(cfg.javaMajor) === v ? "selected" : ""}>Java ${v}</option>`).join("")}</select>
           <div class="btn-row">
             <button class="pill-btn-soft" id="applyPomBtn">Обновить pom.xml</button>
             <button class="pill-btn-soft" id="applyGradleBtn">Gradle конфиги</button>
           </div>
-          <button class="pill-btn" id="sidebarBuildRunBtn">Собрать проект</button>
-          <button class="pill-btn-soft" id="injectTestErrBtn" style="margin-top:6px;">Тест анализатора и Quick-Fix</button>
         </div>
       `;
 
-      document.getElementById("rescanJdkBtn").addEventListener("click", () => { loadSystemJdks(); notify("JDK пересканированы"); });
+      document.getElementById("buildModeSelect").addEventListener("change", (e) => { state.buildMode = e.target.value; });
       document.getElementById("sidebarBuildRunBtn").addEventListener("click", runBuild);
+      document.getElementById("rescanJdkBtn").addEventListener("click", () => { loadSystemJdks(); notify("Список JDK обновлён"); });
+
+      const sdkBtn = document.getElementById("preloadSdkBtn");
+      if (sdkBtn) {
+        sdkBtn.addEventListener("click", async () => {
+          sdkBtn.textContent = "Загрузка Spigot/Adventure SDK…";
+          dockCard.classList.remove("collapsed");
+          state.dockTab = "terminal";
+          try {
+            state.sdkStatus = await api.build.ensureSdk();
+            renderSidebar();
+            notify("Minecraft Plugin SDK загружен и готов к офлайн-сборке!");
+          } catch (err) {
+            notify(`Ошибка загрузки SDK: ${err.message}`);
+            renderSidebar();
+          }
+        });
+      }
+
+      const openJarBtn = document.getElementById("openBuiltJarDirBtn");
+      if (openJarBtn) openJarBtn.addEventListener("click", () => api.build.showInFolder(state.lastBuiltJar));
+      const depJarBtn = document.getElementById("deployBuiltJarBtn");
+      if (depJarBtn) {
+        depJarBtn.addEventListener("click", async () => {
+          if (!state.serverInfo) {
+            notify("Сначала подключите папку сервера");
+            await pickAndOpenServerFolder();
+            if (!state.serverInfo) return;
+          }
+          const r = await api.server.deployJar({ serverDir: state.serverInfo.serverDir, jarPath: state.lastBuiltJar });
+          if (r) {
+            state.serverInfo = r.server;
+            notify(`Собранный плагин скопирован в ${state.serverInfo.serverName}/plugins!`);
+          }
+        });
+      }
+
       document.getElementById("applyPomBtn").addEventListener("click", () => {
         cfg.name = document.getElementById("wizName").value.trim() || "AeFunSettings";
         cfg.groupId = document.getElementById("wizGroup").value.trim() || "aether.dev.pro";
@@ -1312,9 +1458,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
           id: "pom.xml", name: "pom.xml", lang: "xml", icon: "M", iconClass: "ico-xml", dirty: true,
           content: `<project xmlns="http://maven.apache.org/POM/4.0.0">\n    <modelVersion>4.0.0</modelVersion>\n    <groupId>${cfg.groupId}</groupId>\n    <artifactId>${cfg.name}</artifactId>\n    <version>${cfg.version}</version>\n    <properties>\n        <maven.compiler.source>${cfg.javaMajor}</maven.compiler.source>\n        <maven.compiler.target>${cfg.javaMajor}</maven.compiler.target>\n    </properties>\n</project>\n`
         };
-        closeWikiReader();
-        openFile("pom.xml");
-        analyzeAllFiles();
+        closeWikiReader(); openFile("pom.xml"); analyzeAllFiles();
         notify(`pom.xml обновлён под Java ${cfg.javaMajor}`);
       });
       document.getElementById("applyGradleBtn").addEventListener("click", () => {
@@ -1323,255 +1467,166 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
           id: "settings.gradle", name: "settings.gradle", lang: "gradle", icon: "G", iconClass: "ico-gradle", dirty: true,
           content: `rootProject.name = '${cfg.name}'\n\npluginManagement {\n    repositories {\n        gradlePluginPortal()\n        mavenCentral()\n    }\n}\n`
         };
-        closeWikiReader();
-        openFile("settings.gradle");
-        analyzeAllFiles();
+        closeWikiReader(); openFile("settings.gradle"); analyzeAllFiles();
         notify(`settings.gradle обновлён для ${cfg.name}`);
-      });
-      document.getElementById("injectTestErrBtn").addEventListener("click", () => {
-        const jk = Object.keys(state.files).find((k) => k.endsWith(".java"));
-        if (!jk) return;
-        const f = state.files[jk];
-        f.content = f.content.replace(`public void onDisable()`, `pubilc void onDisable()`);
-        if (!f.content.includes("System.out.println")) {
-          f.content = f.content.replace(`onEnable() {`, `onEnable() {\n        System.out.println("Тест автозамены")`);
-        }
-        closeWikiReader();
-        openFile(jk);
-        analyzeAllFiles();
-        runBuild();
-      });
-    } else if (state.view === "rename") {
-      sidebarBody.innerHTML = `
-        <div class="clean-card">
-          <h4>⇄ Ренеймер плагина и классов</h4>
-          <p>Заменяет название плагина, класса или пакета во всех файлах проекта и переименовывает .java/.kt файлы.</p>
-          <label class="field-label">Старое название (например, AeFunSettings)</label>
-          <input class="clean-input" id="rnOldInput" value="${escapeHtml(state.projectName)}" />
-          <label class="field-label">Новое название</label>
-          <input class="clean-input" id="rnNewInput" placeholder="MySuperPlugin" />
-          <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:11.5px;color:var(--text-soft);">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnFilesCheck" checked /> Переименовать файлы .java / .kt</label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnCaseCheck" checked /> Учитывать регистр</label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rnWordCheck" /> Только целое слово</label>
-          </div>
-          <div id="rnPreviewBox" style="margin-top:8px;font-size:11.5px;color:var(--accent-bright);"></div>
-          <button class="pill-btn" id="rnApplyBtn">⚡ Переименовать во всём проекте</button>
-        </div>
-
-        <div class="clean-card">
-          <h4>🔍 Поиск по проекту</h4>
-          <input class="clean-input" id="globalSearchInput" placeholder="Найти текст во всех файлах..." />
-          <div id="globalSearchResults"></div>
-        </div>
-      `;
-
-      const oldInp = document.getElementById("rnOldInput");
-      const newInp = document.getElementById("rnNewInput");
-      const previewBox = document.getElementById("rnPreviewBox");
-      const updatePreview = async () => {
-        const filesMap = {};
-        for (const f of Object.values(state.files)) if (!f.isDecompiled) filesMap[f.id] = f.content;
-        const p = await api.rename.preview({
-          files: filesMap,
-          oldName: oldInp.value,
-          newName: newInp.value,
-          matchCase: document.getElementById("rnCaseCheck").checked,
-          wholeWord: document.getElementById("rnWordCheck").checked
-        });
-        previewBox.textContent = p.totalMatches
-          ? `Найдено: ${p.totalMatches} совп. в ${p.affectedFiles.length} файл. (переим. файлов: ${p.renamedFiles.length})`
-          : oldInp.value && newInp.value ? "Совпадений не найдено" : "";
-      };
-      ["rnOldInput", "rnNewInput", "rnCaseCheck", "rnWordCheck"].forEach((id) =>
-        document.getElementById(id).addEventListener("input", updatePreview)
-      );
-
-      document.getElementById("rnApplyBtn").addEventListener("click", async () => {
-        const oldName = oldInp.value.trim();
-        const newName = newInp.value.trim();
-        const renameFiles = document.getElementById("rnFilesCheck").checked;
-        const matchCase = document.getElementById("rnCaseCheck").checked;
-        const wholeWord = document.getElementById("rnWordCheck").checked;
-        if (!oldName || !newName || oldName === newName) return notify("Введите старое и новое название!");
-
-        if (api.isDesktop && state.rootDir) {
-          try {
-            const res = await api.rename.applyDisk({ rootDir: state.rootDir, oldName, newName, renameFiles, matchCase, wholeWord });
-            if (res.project) loadDiskProject(res.project);
-            notify(`⇄ Заменено ${res.replacedOccurrences} совп. в ${res.updatedFilesCount} файлах!`);
-            state.terminalEntries.push({ type: "ok", text: `⇄ Ренеймер: "${oldName}" → "${newName}" (${res.replacedOccurrences} замен)` });
-            renderDock();
-          } catch (err) {
-            notify(`Ошибка ренеймера: ${err.message}`);
-          }
-        } else {
-          // In-memory / Android rename
-          const esc = oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          const re = new RegExp(wholeWord ? `\\b${esc}\\b` : esc, matchCase ? "g" : "gi");
-          let total = 0;
-          const nextFiles = {};
-          const nextTabs = [];
-          for (const [id, f] of Object.entries(state.files)) {
-            if (f.isDecompiled) { nextFiles[id] = f; continue; }
-            const cnt = (f.content.match(re) || []).length;
-            total += cnt;
-            const updatedContent = f.content.replace(re, newName);
-            let newId = id;
-            let newFileName = f.name;
-            if (renameFiles && (f.name === `${oldName}.java` || f.name === `${oldName}.kt`)) {
-              newFileName = f.name.replace(oldName, newName);
-              newId = id.slice(0, id.length - f.name.length) + newFileName;
-            }
-            nextFiles[newId] = { ...f, id: newId, name: newFileName, content: updatedContent, dirty: true };
-            if (state.openTabs.includes(id)) nextTabs.push(newId);
-            if (state.activeTab === id) state.activeTab = newId;
-          }
-          state.files = nextFiles;
-          if (nextTabs.length) state.openTabs = nextTabs;
-          if (state.projectName === oldName) {
-            state.projectName = newName;
-            document.getElementById("activeProjectName").textContent = newName;
-          }
-          renderTabs();
-          renderEditorContent();
-          analyzeAllFiles();
-          renderSidebar();
-          notify(`⇄ Заменено "${oldName}" → "${newName}" (${total} совп.)`);
-        }
-      });
-
-      const inp = document.getElementById("globalSearchInput");
-      const out = document.getElementById("globalSearchResults");
-      inp.addEventListener("input", () => {
-        const q = inp.value.trim().toLowerCase();
-        if (!q) { out.innerHTML = ""; return; }
-        const hits = [];
-        for (const f of Object.values(state.files)) {
-          f.content.split("\n").forEach((ln, idx) => {
-            if (ln.toLowerCase().includes(q)) hits.push({ file: f.id, name: f.name, line: idx + 1, text: ln.trim() });
-          });
-        }
-        out.innerHTML = hits
-          .slice(0, 25)
-          .map((h) => `<div class="option-row" data-jump-file="${escapeHtml(h.file)}" data-jump-line="${h.line}"><span style="overflow:hidden;text-overflow:ellipsis;max-width:160px;">${escapeHtml(h.text)}</span><span class="muted-tag">${escapeHtml(h.name)}:${h.line}</span></div>`)
-          .join("");
       });
     } else if (state.view === "security") {
       const scan = state.virusReport;
       const rep = state.jarReport;
+      const q = (state.jarSearch || "").trim().toLowerCase();
+
       sidebarBody.innerHTML = `
         <div class="clean-card">
-          <h4>🛡 Антивирус плагинов</h4>
-          <p>Глубокая проверка .jar и исходного кода на Force-OP бэкдоры, RCE, стиллеры вебхуков Discord/TG, заражение /plugins и обфускацию.</p>
+          <h4><span>Декомпилятор .jar</span><span class="frost-badge ${state.hasCfr ? "ok-badge" : ""}">${state.hasCfr ? "CFR 0.152" : "Авто-CFR"}</span></h4>
           <div class="btn-row">
-            <button class="pill-btn-soft" id="scanJarFileBtn">Проверить .jar</button>
-            <button class="pill-btn-soft" id="scanCurProjBtn">Текущий код</button>
+            <button class="pill-btn" id="pickJarCard" style="margin-top:0;">Открыть .jar</button>
+            ${rep ? `<button class="pill-btn-soft" id="exportJarProjBtn">В исходники</button>` : `<button class="pill-btn-soft" id="scanCurProjBtn">Проверить код</button>`}
           </div>
+          ${rep ? `<p style="margin-top:7px;"><strong>${escapeHtml(rep.fileName)}</strong> • Классов: ${rep.classCount} • ${escapeHtml(rep.javaLabel)}</p>` : `<p style="margin-top:7px;">Откройте любой .jar плагин — CFR автоматически декомпилирует классы в чистый Java-код и проверит на бэкдоры.</p>`}
+        </div>
+
+        <div class="seg-tabs">
+          <button class="seg-tab ${state.secTab === "classes" ? "active" : ""}" data-sec-tab="classes">Классы${rep ? ` (${rep.classCount})` : ""}</button>
+          <button class="seg-tab ${state.secTab === "resources" ? "active" : ""}" data-sec-tab="resources">Ресурсы${rep && rep.resources ? ` (${rep.resources.length})` : ""}</button>
+          <button class="seg-tab ${state.secTab === "antivirus" ? "active" : ""}" data-sec-tab="antivirus">Антивирус</button>
         </div>
 
         ${
-          scan
-            ? `
-          <div class="risk-meter ${scan.status}">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-              <strong>${escapeHtml(scan.targetName)}</strong>
-              <span class="frost-badge ${scan.status === "safe" ? "ok-badge" : "warn-badge"}">${escapeHtml(scan.verdict)}</span>
-            </div>
-            <p style="font-size:11.5px;color:var(--text-soft);">Индекс риска: <strong>${scan.riskScore}/100</strong> • Проверено файлов: ${scan.scannedFiles}</p>
-            ${
-              scan.findings.length
-                ? scan.findings
-                    .slice(0, 12)
-                    .map(
-                      (f) => `
-                    <div class="threat-card ${f.severity}">
-                      <strong style="color:${f.severity === "critical" ? "var(--err)" : "var(--warn)"};display:block;">${escapeHtml(f.title)}</strong>
-                      <span style="color:var(--text-soft);display:block;margin:2px 0;">${escapeHtml(f.desc)}</span>
-                      <code style="font-size:10.5px;color:var(--accent-bright);">${escapeHtml(f.location)}</code>
-                    </div>
-                  `
-                    )
-                    .join("")
-                : `<p style="margin-top:6px;color:var(--ok);font-size:11.5px;">✓ Подозрительных сигнатур, вебхуков и бэкдоров не обнаружено.</p>`
-            }
-          </div>
-        `
-            : ""
-        }
-
-        <div class="drop-card" id="pickJarCard">
-          <strong>◈ Декомпилятор .jar плагинов</strong>
-          <span>Откройте .jar — нажмите на любой .class для декомпиляции кода</span>
-        </div>
-
-        <div class="clean-card">
-          <h4><span>Движок декомпиляции</span><span class="frost-badge ${state.hasCfr ? "ok-badge" : ""}">${state.hasCfr ? "CFR Готов" : "JDK javap"}</span></h4>
-          <p>${state.hasCfr ? "Установлен CFR 0.152 — полная декомпиляция .class в чистый Java код." : "По умолчанию используется JDK javap. Скачайте CFR (1.9 МБ) для полного Java кода."}</p>
-          ${!state.hasCfr ? `<button class="pill-btn-soft" id="downloadCfrBtn" style="margin-top:7px;">⬇ Скачать движок CFR (Java код)</button>` : ""}
-        </div>
-
-        ${
-          rep
-            ? `
-          <div class="clean-card">
-            <h4>${escapeHtml(rep.fileName)}</h4>
-            <p>Классов: <strong>${rep.classCount}</strong> • ${escapeHtml(rep.javaLabel)}<br/>Кликните по классу ниже для декомпиляции:</p>
-          </div>
-          ${rep.classes
-            .slice(0, 50)
-            .map(
-              (c) => `<div class="tree-row" data-decompile-class="${escapeHtml(c.name)}" title="Декомпилировать ${escapeHtml(c.name)}"><span class="tree-icon ico-jar">◈</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name.replace(/\.class$/, "").replace(/\//g, "."))}</span></div>`
-            )
-            .join("")}
-        `
-            : ""
+          state.secTab === "classes"
+            ? rep
+              ? `
+                <input class="clean-input" id="jarClassSearch" value="${escapeHtml(state.jarSearch)}" placeholder="Фильтр по классу или пакету…" style="margin-bottom:8px;" />
+                ${(rep.packages || [])
+                  .map((pg) => {
+                    const matched = pg.items.filter((c) => !q || c.fqn.toLowerCase().includes(q));
+                    if (!matched.length) return "";
+                    return `
+                      <div class="pkg-group">
+                        <div class="pkg-head" title="${escapeHtml(pg.pkg)}">${escapeHtml(pg.pkg)}</div>
+                        ${matched
+                          .slice(0, 60)
+                          .map(
+                            (c) => `<div class="tree-row" data-decompile-class="${escapeHtml(c.name)}" title="Декомпилировать ${escapeHtml(c.fqn)}"><span class="tree-icon ico-java">J</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.simpleName)}.java</span></div>`
+                          )
+                          .join("")}
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              `
+              : `<div class="clean-card"><p>Нажмите «Открыть .jar», чтобы просмотреть дерево пакетов и декомпилировать любой класс в Java-код.</p></div>`
+            : state.secTab === "resources"
+            ? rep && rep.resources && rep.resources.length
+              ? rep.resources
+                  .map(
+                    (r) => `<div class="tree-row" data-read-jar-entry="${escapeHtml(r.name)}"><span class="tree-icon ico-yml">≡</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}</span></div>`
+                  )
+                  .join("")
+              : `<div class="clean-card"><p>Откройте .jar для просмотра plugin.yml, config.yml и других ресурсов.</p></div>`
+            : `
+              <div class="btn-row" style="margin-bottom:8px;">
+                <button class="pill-btn-soft" id="scanJarFileBtn">Сканировать .jar</button>
+                <button class="pill-btn-soft" id="scanCurProjBtn2">Текущий проект</button>
+              </div>
+              ${
+                scan
+                  ? `
+                <div class="risk-meter ${scan.status}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                    <strong>${escapeHtml(scan.targetName)}</strong>
+                    <span class="frost-badge ${scan.status === "safe" ? "ok-badge" : "warn-badge"}">${escapeHtml(scan.verdict)}</span>
+                  </div>
+                  <p style="font-size:11.5px;color:var(--text-soft);">Риск: <strong>${scan.riskScore}/100</strong> • Файлов: ${scan.scannedFiles}</p>
+                  ${
+                    scan.findings.length
+                      ? scan.findings
+                          .slice(0, 20)
+                          .map(
+                            (f) => `
+                          <div class="threat-card ${f.severity}" ${rep && f.location.endsWith(".class") ? `data-decompile-class="${escapeHtml(f.location)}" style="cursor:pointer;" title="Нажмите, чтобы декомпилировать подозрительный класс"` : ""}>
+                            <strong style="color:${f.severity === "critical" ? "var(--err)" : "var(--warn)"};display:block;">${escapeHtml(f.title)}</strong>
+                            <span style="color:var(--text-soft);display:block;margin:2px 0;">${escapeHtml(f.desc)}</span>
+                            <code style="font-size:10.5px;color:var(--accent-bright);">${escapeHtml(f.location)}${rep && f.location.endsWith(".class") ? " (открыть код ↗)" : ""}</code>
+                          </div>
+                        `
+                          )
+                          .join("")
+                      : `<p style="margin-top:6px;color:var(--ok);font-size:11.5px;">✓ Опасных сигнатур, вебхуков и бэкдоров не обнаружено.</p>`
+                  }
+                </div>
+              `
+                  : `<div class="clean-card"><p>Проверяет бинарные .class и исходный код на Force-OP, RCE, вебхуки Discord/TG, заражение /plugins и обфускацию.</p></div>`
+              }
+            `
         }
       `;
 
       document.getElementById("pickJarCard").addEventListener("click", openAndInspectRealJar);
-      document.getElementById("scanJarFileBtn").addEventListener("click", async () => {
-        try {
-          const res = await api.jar.scanFile(null);
-          if (!res) return;
-          state.virusReport = res.report;
-          renderSidebar();
-          notify(`Проверка завершена: ${res.report.verdict} (риск ${res.report.riskScore}/100)`);
-        } catch (err) { notify(`Ошибка сканера: ${err.message}`); }
-      });
-      document.getElementById("scanCurProjBtn").addEventListener("click", async () => {
-        const filesMap = {};
-        for (const f of Object.values(state.files)) if (!f.isDecompiled) filesMap[f.id] = f.content;
-        state.virusReport = await api.jar.scanProject(filesMap);
-        renderSidebar();
-        notify(`Проверка проекта: ${state.virusReport.verdict}`);
-      });
-      const cfrBtn = document.getElementById("downloadCfrBtn");
-      if (cfrBtn) {
-        cfrBtn.addEventListener("click", async () => {
-          cfrBtn.textContent = "Загрузка CFR 0.152...";
+      const expBtn = document.getElementById("exportJarProjBtn");
+      if (expBtn && rep && rep.jarPath) {
+        expBtn.addEventListener("click", async () => {
+          expBtn.textContent = "Декомпиляция…";
+          notify("Декомпиляция всего .jar в исходный проект (CFR 0.152)…");
           try {
-            await api.jar.downloadCfr();
-            state.hasCfr = true;
-            renderSidebar();
-            notify("Движок CFR 0.152 установлен! Теперь .class декомпилируются в полный Java код.");
+            const proj = await api.jar.exportProject({ jarPath: rep.jarPath });
+            if (proj) {
+              state.hasCfr = true;
+              loadDiskProject(proj);
+              switchSidebar("explorer");
+              notify(`Плагин декомпилирован и открыт как проект: ${proj.projectName}!`);
+            }
           } catch (err) {
-            cfrBtn.textContent = "⬇ Скачать движок CFR (Java код)";
-            notify(`Ошибка загрузки CFR: ${err.message}`);
+            notify(`Ошибка экспорта: ${err.message}`);
+          } finally {
+            expBtn.textContent = "В исходники";
           }
         });
       }
+      const jarSearchInp = document.getElementById("jarClassSearch");
+      if (jarSearchInp) {
+        jarSearchInp.addEventListener("input", () => {
+          state.jarSearch = jarSearchInp.value;
+          renderSidebar();
+          const ni = document.getElementById("jarClassSearch");
+          if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
+        });
+      }
+      const scanJarBtn = document.getElementById("scanJarFileBtn");
+      if (scanJarBtn) {
+        scanJarBtn.addEventListener("click", async () => {
+          try {
+            const res = await api.jar.scanFile(null);
+            if (!res) return;
+            state.virusReport = res.report;
+            state.secTab = "antivirus";
+            renderSidebar();
+            notify(`Антивирус: ${res.report.verdict} (риск ${res.report.riskScore}/100)`);
+          } catch (err) { notify(`Ошибка сканера: ${err.message}`); }
+        });
+      }
+      const runScanProj = async () => {
+        const filesMap = {};
+        for (const f of Object.values(state.files)) if (!f.isDecompiled) filesMap[f.id] = f.content;
+        state.virusReport = await api.jar.scanProject(filesMap);
+        state.secTab = "antivirus";
+        renderSidebar();
+        notify(`Проверка проекта: ${state.virusReport.verdict}`);
+      };
+      const sp1 = document.getElementById("scanCurProjBtn");
+      const sp2 = document.getElementById("scanCurProjBtn2");
+      if (sp1) sp1.addEventListener("click", runScanProj);
+      if (sp2) sp2.addEventListener("click", runScanProj);
     } else if (state.view === "server") {
       const srv = state.serverInfo;
       if (!srv) {
         sidebarBody.innerHTML = `
           <div class="drop-card" id="pickServerFolderBtn">
-            <strong>🖥 Подключить папку сервера</strong>
-            <span>Управление /plugins, server.properties, eula.txt, Aikar-флагами и живой консолью</span>
+            <strong>Подключить папку сервера</strong>
+            <span>Управление /plugins, server.properties, eula.txt, Aikar-скрипт и живая консоль</span>
           </div>
           <div class="clean-card">
-            <h4>Возможности для сервера</h4>
-            <p>• Вкл/выкл плагинов (.jar ↔ .disabled)<br/>• Запуск/стоп тестового Paper/Spigot прямо в IDE<br/>• Деплой собранного плагина в /plugins<br/>• Анализ ошибок и крашей в latest.log</p>
+            <h4>Интеграция с сервером</h4>
+            <p>• Вкл/выкл плагинов (.jar ↔ .disabled)<br/>• Отправка свежесобранного .jar прямо в /plugins<br/>• Запуск/стоп тестового Paper/Spigot в консоли IDE<br/>• Ошибки из logs/latest.log</p>
           </div>
         `;
         document.getElementById("pickServerFolderBtn").addEventListener("click", pickAndOpenServerFolder);
@@ -1579,15 +1634,15 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         const p = srv.properties;
         sidebarBody.innerHTML = `
           <div class="clean-card">
-            <h4><span>🖥 ${escapeHtml(srv.serverName)}</span><span class="frost-badge ${state.serverRunning ? "ok-badge" : ""}">${state.serverRunning ? "ОНЛАЙН" : "СТОП"}</span></h4>
+            <h4><span>${escapeHtml(srv.serverName)}</span><span class="frost-badge ${state.serverRunning ? "ok-badge" : ""}">${state.serverRunning ? "ОНЛАЙН" : "СТОП"}</span></h4>
             <p>Ядро: <strong>${escapeHtml(srv.coreJar || "не найдено")}</strong> • Плагинов: <strong>${srv.pluginsCount}</strong></p>
             <div class="btn-row">
               <button class="pill-btn-soft" id="srvStartStopBtn">${state.serverRunning ? "⏹ Остановить" : "▶ Запустить"}</button>
-              <button class="pill-btn-soft" id="srvDeployBtn">📦 В /plugins</button>
+              <button class="pill-btn-soft" id="srvDeployBtn">${state.lastBuiltJar ? "📦 Деплой .jar" : "📦 В /plugins"}</button>
             </div>
             <div class="btn-row" style="margin-top:6px;">
-              <button class="pill-btn-soft" id="srvGenScriptBtn">⚡ start.bat (Aikar)</button>
-              <button class="pill-btn-soft" id="srvChangeDirBtn">📁 Другой</button>
+              <button class="pill-btn-soft" id="srvGenScriptBtn">Aikar start.bat</button>
+              <button class="pill-btn-soft" id="srvChangeDirBtn">Сменить папку</button>
             </div>
           </div>
 
@@ -1600,18 +1655,18 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
               <div><label class="field-label">Порт</label><input class="clean-input" id="srvPort" value="${escapeHtml(p.port)}" /></div>
               <div><label class="field-label">Макс. игроков</label><input class="clean-input" id="srvMax" value="${escapeHtml(p.maxPlayers)}" /></div>
             </div>
-            <label class="field-label">MOTD (описание сервера)</label>
+            <label class="field-label">MOTD</label>
             <input class="clean-input" id="srvMotd" value="${escapeHtml(p.motd)}" />
             <div class="btn-row" style="margin-top:4px;">
               <div>
                 <label class="field-label">Online-Mode</label>
                 <select class="clean-select" id="srvOnline">
-                  <option value="true" ${p.onlineMode === "true" ? "selected" : ""}>Лицензия (true)</option>
-                  <option value="false" ${p.onlineMode === "false" ? "selected" : ""}>Офлайн (false)</option>
+                  <option value="true" ${p.onlineMode === "true" ? "selected" : ""}>Лицензия</option>
+                  <option value="false" ${p.onlineMode === "false" ? "selected" : ""}>Офлайн</option>
                 </select>
               </div>
               <div>
-                <label class="field-label">Режим игры</label>
+                <label class="field-label">Режим</label>
                 <select class="clean-select" id="srvGm">
                   <option value="survival" ${p.gamemode === "survival" ? "selected" : ""}>Survival</option>
                   <option value="creative" ${p.gamemode === "creative" ? "selected" : ""}>Creative</option>
@@ -1623,7 +1678,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
           </div>
 
           <div class="clean-card">
-            <h4><span>Плагины в /plugins</span><span class="frost-badge">${srv.plugins.length}</span></h4>
+            <h4><span>Плагины (/plugins)</span><span class="frost-badge">${srv.plugins.length}</span></h4>
             ${
               srv.plugins.length
                 ? srv.plugins
@@ -1639,10 +1694,9 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
                 : `<p>Папка /plugins пуста.</p>`
             }
           </div>
-
           ${
             srv.recentErrors && srv.recentErrors.length
-              ? `<div class="clean-card"><h4>⚠ Ошибки из latest.log (${srv.recentErrors.length})</h4><p style="font-family:var(--font-mono);font-size:10.5px;color:var(--err);max-height:110px;overflow-y:auto;">${srv.recentErrors.map((e) => escapeHtml(e)).join("<br/>")}</p></div>`
+              ? `<div class="clean-card"><h4>Ошибки latest.log (${srv.recentErrors.length})</h4><p style="font-family:var(--font-mono);font-size:10.5px;color:var(--err);max-height:110px;overflow-y:auto;">${srv.recentErrors.map((e) => escapeHtml(e)).join("<br/>")}</p></div>`
               : ""
           }
         `;
@@ -1660,31 +1714,31 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
               gamemode: document.getElementById("srvGm").value
             }
           });
-          notify("server.properties и eula.txt сохранены!");
+          notify("server.properties и eula.txt сохранены");
           renderSidebar();
         });
         document.getElementById("srvGenScriptBtn").addEventListener("click", async () => {
           if (!srv.coreJar) return notify("В папке сервера не найден .jar файл ядра");
           const res = await api.server.genStartScript({ serverDir: srv.serverDir, coreJar: srv.coreJar, ramGB: 4 });
-          notify(`Создан скрипт запуска с Aikar-флагами: ${res.scriptPath}`);
+          notify(`Создан Aikar-скрипт: ${res.scriptPath}`);
         });
         document.getElementById("srvDeployBtn").addEventListener("click", async () => {
-          const res = await api.server.deployJar({ serverDir: srv.serverDir });
+          const res = await api.server.deployJar({ serverDir: srv.serverDir, jarPath: state.lastBuiltJar || null });
           if (res) {
             state.serverInfo = res.server;
             renderSidebar();
-            notify(`Плагин скопирован в /plugins!`);
+            notify("Плагин скопирован в /plugins");
           }
         });
         document.getElementById("srvStartStopBtn").addEventListener("click", async () => {
           if (state.serverRunning) {
             await api.server.stop();
-            notify("Отправлена команда остановки сервера (stop)...");
+            notify("Отправлена команда остановки (stop)…");
           } else {
             try {
               dockCard.classList.remove("collapsed");
               state.dockTab = "terminal";
-              state.terminalEntries = [{ type: "info", text: `🖥 Запуск Minecraft сервера в ${srv.serverDir}...` }];
+              state.terminalEntries = [{ type: "info", text: `Запуск Minecraft сервера в ${srv.serverDir}…` }];
               renderDock();
               await api.server.start({
                 serverDir: srv.serverDir,
@@ -1696,255 +1750,455 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
               document.getElementById("srvLiveDot").classList.remove("hidden");
               document.getElementById("serverCmdBar").classList.remove("hidden");
               renderSidebar();
-            } catch (err) {
-              notify(`Ошибка запуска сервера: ${err.message}`);
-            }
+            } catch (err) { notify(`Ошибка запуска: ${err.message}`); }
           }
         });
       }
     } else if (state.view === "music") {
       const ms = Wave.getState();
-      sidebarBody.innerHTML = `
-        <div class="wave-stage">
-          <canvas id="waveCanvas" width="260" height="148"></canvas>
-          <div class="wave-track-title" id="waveTitle">${escapeHtml(ms.current.title)}</div>
-          <div class="wave-track-sub" id="waveSub">${escapeHtml(ms.current.artist)}</div>
-          <div class="wave-status" id="waveStatus">${escapeHtml(ms.statusMsg)}</div>
+      const fmtTime = (sec) => {
+        const s = Math.max(0, Math.floor(sec || 0));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      };
+      const pct = ms.duration > 0 ? Math.round((ms.currentTime / ms.duration) * 1000) : 0;
+      const cats = [
+        { id: "tiktok", label: "TikTok (25)" },
+        { id: "phonk", label: "Phonk (22)" },
+        { id: "youtube", label: "YouTube (22)" },
+        { id: "ru", label: "RU/СНГ (20)" },
+        { id: "gaming", label: "Gaming (16)" }
+      ];
 
-          <div class="wave-controls">
-            <button class="wave-ctrl-btn" id="wavePrevBtn" title="Назад">⏮</button>
-            <button class="wave-play-btn" id="wavePlayBtn" title="Играть / Пауза">${ms.isPlaying ? "⏸" : "▶"}</button>
-            <button class="wave-ctrl-btn" id="waveNextBtn" title="Дальше">⏭</button>
+      let listHtml = "";
+      if (state.musicTab === "chart") {
+        const filtered = Wave.catalog.filter((t) => t.cat === state.musicCat);
+        listHtml = `
+          <div class="cat-chips">
+            ${cats.map((c) => `<button class="cat-chip ${state.musicCat === c.id ? "active" : ""}" data-music-cat="${c.id}">${c.label}</button>`).join("")}
           </div>
-
-          <div class="wave-vol-row">
-            <span>🔊</span>
-            <input type="range" id="waveVolSlider" min="0" max="1" step="0.02" value="${ms.volume}" />
-            <span>${Math.round(ms.volume * 100)}%</span>
-          </div>
-        </div>
-
-        <button class="pill-btn-soft" id="waveAddLocalBtn">+ Добавить свои треки (.mp3 / .wav / .flac)</button>
-
-        <div class="clean-card" style="margin-top:9px;">
-          <h4><span>Волны и плейлист</span><span class="frost-badge">Без входа</span></h4>
-          ${ms.tracks
+          ${filtered
             .map(
-              (t, idx) => `
-              <div class="wave-item ${idx === ms.currentIndex ? "active" : ""}" data-wave-idx="${idx}">
-                <div style="min-width:0;">
-                  <strong style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</strong>
-                  <small style="color:var(--text-dim);font-size:10.5px;">${escapeHtml(t.artist)}</small>
-                </div>
-                <span class="muted-tag">${idx === ms.currentIndex && ms.isPlaying ? "♫" : "▶"}</span>
+              (t, i) => `
+              <div class="music-track-row ${ms.current && ms.current.id === t.id ? "active" : ""}" data-play-cat="${escapeHtml(state.musicCat)}" data-play-idx="${i}">
+                <span class="mtr-num">${ms.current && ms.current.id === t.id && ms.isPlaying ? "♫" : i + 1}</span>
+                ${t.cover ? `<img src="${escapeHtml(t.cover)}" class="mtr-thumb" alt="" />` : ""}
+                <div class="mtr-meta"><strong>${escapeHtml(t.title)}</strong><small>${escapeHtml(t.artist)}</small></div>
               </div>
             `
             )
             .join("")}
+        `;
+      } else if (state.musicTab === "search") {
+        const res = Wave.searchResults || [];
+        listHtml = res.length
+          ? res
+              .map(
+                (t, i) => `
+                <div class="music-track-row ${ms.current && ms.current.id === t.id ? "active" : ""}" data-play-src="search" data-play-idx="${i}">
+                  ${t.cover ? `<img src="${escapeHtml(t.cover)}" class="mtr-thumb" alt="" />` : `<span class="mtr-num">${i + 1}</span>`}
+                  <div class="mtr-meta"><strong>${escapeHtml(t.title)}</strong><small>${escapeHtml(t.artist)} • ${escapeHtml(t.source)}</small></div>
+                </div>
+              `
+              )
+              .join("")
+          : `<div class="clean-card"><p>Введите название песни или исполнителя в строке поиска выше и нажмите «Найти».</p></div>`;
+      } else if (state.musicTab === "radio") {
+        const rTags = (MusicMeta && MusicMeta.RADIO_TAGS) || [];
+        const stations = Wave.radioStations || [];
+        listHtml = `
+          <div class="cat-chips">
+            ${rTags.map((r) => `<button class="cat-chip ${state.musicRadioTag === r.tag ? "active" : ""}" data-radio-tag="${r.tag}">${r.label}</button>`).join("")}
+          </div>
+          ${
+            stations.length
+              ? stations
+                  .map(
+                    (s, i) => `
+                  <div class="music-track-row ${ms.current && ms.current.id === s.id ? "active" : ""}" data-play-src="radio" data-play-idx="${i}">
+                    <span class="mtr-num">${ms.current && ms.current.id === s.id && ms.isPlaying ? "●" : "📻"}</span>
+                    <div class="mtr-meta"><strong>${escapeHtml(s.title)}</strong><small>${escapeHtml(s.artist)}</small></div>
+                  </div>
+                `
+                  )
+                  .join("")
+              : `<div class="clean-card"><p>Нажмите на жанр выше, чтобы загрузить живые 24/7 радиостанции (полные треки нон-стоп).</p></div>`
+          }
+        `;
+      } else {
+        const locs = Wave.localTracks || [];
+        listHtml = `
+          <button class="pill-btn-soft" id="waveAddLocalBtn" style="margin-bottom:8px;">+ Добавить файлы (.mp3 / .wav / .flac)</button>
+          ${
+            locs.length
+              ? locs
+                  .map(
+                    (t, i) => `
+                  <div class="music-track-row ${ms.current && ms.current.id === t.id ? "active" : ""}" data-play-src="local" data-play-idx="${i}">
+                    <span class="mtr-num">${i + 1}</span>
+                    <div class="mtr-meta"><strong>${escapeHtml(t.title)}</strong><small>${escapeHtml(t.artist)}</small></div>
+                  </div>
+                `
+                  )
+                  .join("")
+              : `<div class="clean-card"><p>Добавьте свои локальные аудиофайлы с ПК или телефона.</p></div>`
+          }
+        `;
+      }
+
+      sidebarBody.innerHTML = `
+        <div class="music-now-card">
+          <div class="music-now-top">
+            <img src="${escapeHtml((ms.current && ms.current.cover) || "../../assets/aetherdev-logo.jpg")}" class="music-cover" id="musicCoverImg" alt="" />
+            <div class="music-now-info">
+              <div class="music-now-title" id="waveTitle">${escapeHtml(ms.current ? ms.current.title : "Выберите трек")}</div>
+              <div class="music-now-artist" id="waveSub">${escapeHtml(ms.current ? ms.current.artist : "105 хитов TikTok & YouTube")}</div>
+              <div class="music-now-status" id="waveStatus">${escapeHtml(ms.statusMsg)}</div>
+            </div>
+          </div>
+          <div class="music-seek-row">
+            <span id="musicCurTime">${fmtTime(ms.currentTime)}</span>
+            <input type="range" id="musicSeekBar" min="0" max="1000" value="${pct}" />
+            <span id="musicDurTime">${ms.current && ms.current.isLiveRadio ? "LIVE" : fmtTime(ms.duration)}</span>
+          </div>
+          <div class="music-ctrl-row">
+            <div class="music-btns">
+              <button class="music-step-btn" id="wavePrevBtn" title="Назад">⏮</button>
+              <button class="music-play-main" id="wavePlayBtn" title="Играть / Пауза">${ms.isPlaying ? "⏸" : "▶"}</button>
+              <button class="music-step-btn" id="waveNextBtn" title="Дальше">⏭</button>
+            </div>
+            <div class="music-vol-mini">
+              <span>🔊</span>
+              <input type="range" id="waveVolSlider" min="0" max="1" step="0.02" value="${ms.volume}" />
+            </div>
+          </div>
         </div>
+
+        <div class="music-search-row">
+          <input class="clean-input" id="musicSearchInput" value="${escapeHtml(state.musicQuery)}" placeholder="Найти любую песню онлайн…" />
+          <button class="pill-btn-soft" id="musicSearchBtn" style="width:auto;padding:0 12px;">Найти</button>
+        </div>
+
+        <div class="seg-tabs">
+          <button class="seg-tab ${state.musicTab === "chart" ? "active" : ""}" data-music-tab="chart">Чарт 105</button>
+          <button class="seg-tab ${state.musicTab === "search" ? "active" : ""}" data-music-tab="search">Поиск</button>
+          <button class="seg-tab ${state.musicTab === "radio" ? "active" : ""}" data-music-tab="radio">Радио</button>
+          <button class="seg-tab ${state.musicTab === "local" ? "active" : ""}" data-music-tab="local">Файлы</button>
+        </div>
+
+        ${listHtml}
       `;
 
       document.getElementById("wavePlayBtn").addEventListener("click", () => Wave.toggle());
       document.getElementById("wavePrevBtn").addEventListener("click", () => Wave.prev());
       document.getElementById("waveNextBtn").addEventListener("click", () => Wave.next());
       document.getElementById("waveVolSlider").addEventListener("input", (e) => Wave.setVolume(e.target.value));
-      document.getElementById("waveAddLocalBtn").addEventListener("click", async () => {
-        if (api.isDesktop) {
-          const picked = await api.music.pickTracks();
-          if (picked && picked.length) {
-            Wave.addLocalTracks(picked);
-            notify(`Добавлено треков: ${picked.length}`);
-          }
-        } else {
-          document.getElementById("webAudioFileInput").click();
-        }
+      document.getElementById("musicSeekBar").addEventListener("input", (e) => Wave.seek(Number(e.target.value) / 1000));
+
+      const doMusicSearch = async () => {
+        const inp = document.getElementById("musicSearchInput");
+        const q = inp ? inp.value.trim() : "";
+        if (!q) return;
+        state.musicQuery = q;
+        state.musicTab = "search";
+        const btn = document.getElementById("musicSearchBtn");
+        if (btn) btn.textContent = "…";
+        const found = await Wave.search(q);
+        renderSidebar();
+        if (!found.length) notify("Ничего не найдено — проверьте интернет или запрос");
+      };
+      document.getElementById("musicSearchBtn").addEventListener("click", doMusicSearch);
+      document.getElementById("musicSearchInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); doMusicSearch(); }
       });
-    } else if (state.view === "helpers") {
-      const mm = state.mm;
-      const allSrcFiles = Object.values(state.files).filter((f) => !f.isDecompiled);
-      const totalLines = allSrcFiles.reduce((acc, f) => acc + (f.content || "").split("\n").length, 0);
-      const mins = Math.floor(state.sessionSec / 60);
-      sidebarBody.innerHTML = `
-        <div class="clean-card">
-          <h4>Быстрые инструменты v1.3</h4>
-          <div class="btn-row">
-            <button class="pill-btn-soft" id="studioOpenRenameBtn">⇄ Ренеймер</button>
-            <button class="pill-btn-soft" id="studioOpenSecBtn">🛡 Антивирус</button>
-          </div>
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="pill-btn-soft" id="studioOpenSrvBtn">🖥 Сервер</button>
-            <button class="pill-btn-soft" id="studioOpenGhBtn">🚀 GitHub</button>
-          </div>
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="pill-btn-soft" id="studioSnapBtn">📷 Скрин кода</button>
-            <button class="pill-btn-soft" id="studioNewPluginBtn">✦ Новый плагин</button>
-          </div>
-        </div>
 
-        <div class="clean-card">
-          <h4><span>📊 Проект и Pomodoro</span><span class="frost-badge">${state.pomodoro.active ? "🍅 Фокус" : `${mins} мин`}</span></h4>
-          <div class="stats-grid-2">
-            <div class="stat-tile"><strong>${allSrcFiles.length}</strong><span>Файлов</span></div>
-            <div class="stat-tile"><strong>${totalLines}</strong><span>Строк кода</span></div>
-            <div class="stat-tile"><strong>${state.typedChars}</strong><span>Символов за сессию</span></div>
-            <div class="stat-tile"><strong>${Object.values(state.bookmarks).reduce((a, s) => a + s.size, 0)}</strong><span>Закладок ★</span></div>
-          </div>
-          <button class="pill-btn-soft" id="studioPomoBtn">${state.pomodoro.active ? "⏹ Остановить Pomodoro" : "🍅 Старт Pomodoro (25 мин фокуса)"}</button>
-        </div>
-
-        <div class="clean-card">
-          <h4>🎨 Конструктор MOTD сервера</h4>
-          <div class="mc-server-preview">
-            <img src="../../assets/aetherdev-logo.jpg" class="mc-srv-icon" alt="Server" />
-            <div class="mc-srv-body">
-              <div class="mc-srv-top"><strong>Minecraft Server</strong><span class="mc-srv-online">142/500 📶</span></div>
-              <div class="mc-motd-line" id="motdPrev1">${Extras ? Extras.renderMcMotdLine(state.motd.l1) : ""}</div>
-              <div class="mc-motd-line" id="motdPrev2">${Extras ? Extras.renderMcMotdLine(state.motd.l2) : ""}</div>
+      const addLocBtn = document.getElementById("waveAddLocalBtn");
+      if (addLocBtn) {
+        addLocBtn.addEventListener("click", async () => {
+          if (api.isDesktop) {
+            const picked = await api.music.pickTracks();
+            if (picked && picked.length) {
+              Wave.addLocalTracks(picked);
+              renderSidebar();
+              notify(`Добавлено треков: ${picked.length}`);
+            }
+          } else {
+            document.getElementById("webAudioFileInput").click();
+          }
+        });
+      }
+    } else if (state.view === "github") {
+      const gh = state.github;
+      if (gh.connected && gh.user) {
+        sidebarBody.innerHTML = `
+          <div class="gh-profile-card">
+            <img src="${escapeHtml(gh.user.avatarUrl)}" alt="GitHub" class="gh-avatar" />
+            <div style="min-width:0;flex:1;">
+              <strong style="display:block;font-size:13px;">${escapeHtml(gh.user.name)}</strong>
+              <span style="font-size:11.5px;color:var(--accent-bright);">@${escapeHtml(gh.user.login)}</span>
+              <span style="display:block;font-size:10.5px;color:var(--text-dim);">${gh.method === "gh-cli" ? "GitHub CLI" : "Token"} • Репо: ${gh.user.publicRepos}</span>
             </div>
           </div>
-          <input class="clean-input" id="motdL1Input" value="${escapeHtml(state.motd.l1)}" placeholder="Строка 1 (&b, &#93c5fd, &l...)" />
-          <input class="clean-input" id="motdL2Input" value="${escapeHtml(state.motd.l2)}" placeholder="Строка 2..." style="margin-top:5px;" />
-          <div class="btn-row" style="margin-top:6px;">
-            ${(Extras ? Extras.MOTD_PRESETS : []).map((p, i) => `<button class="pill-btn-soft" data-motd-preset="${i}" style="font-size:10.5px;padding:5px;">${p.name.split(" ")[0]}</button>`).join("")}
-          </div>
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="pill-btn-soft" id="motdCopyBtn">Копировать MOTD</button>
-            <button class="pill-btn-soft" id="motdApplySrvBtn">В сервер</button>
-          </div>
-        </div>
 
-        <div class="clean-card">
-          <h4>⚔ Конструктор ItemStack (Paper)</h4>
-          <div class="btn-row">
-            <select class="clean-select" id="isMatSel">
-              <option value="DIAMOND_SWORD">DIAMOND_SWORD</option>
-              <option value="NETHERITE_SWORD">NETHERITE_SWORD</option>
-              <option value="NETHER_STAR">NETHER_STAR</option>
-              <option value="TOTEM_OF_UNDYING">TOTEM_OF_UNDYING</option>
-              <option value="ENCHANTED_BOOK">ENCHANTED_BOOK</option>
-              <option value="DIAMOND">DIAMOND</option>
+          <div class="clean-card">
+            <h4>Опубликовать плагин на GitHub</h4>
+            <label class="field-label">Имя репозитория</label>
+            <input class="clean-input" id="ghRepoName" value="${escapeHtml(state.projectName)}" />
+            <label class="field-label">Описание</label>
+            <input class="clean-input" id="ghRepoDesc" value="Minecraft плагин • AetherIDE (Aetherdev.pro)" />
+            <label class="field-label">Видимость</label>
+            <select class="clean-select" id="ghRepoVis">
+              <option value="public">Публичный</option>
+              <option value="private">Приватный</option>
             </select>
-            <input class="clean-input" id="isCmdInp" type="number" placeholder="CMD (0)" value="1001" style="max-width:86px;" />
+            <button class="pill-btn" id="ghPublishBtn">Опубликовать репозиторий</button>
+            <button class="pill-btn-soft" id="ghQuickPushBtn" style="margin-top:6px;">Commit & Push</button>
           </div>
-          <input class="clean-input" id="isNameInp" value="Ледяной Клинок Aether" style="margin-top:5px;" placeholder="Название предмета" />
-          <input class="clean-input" id="isLoreInp" value="Создано в AetherIDE • aetherdev.pro" style="margin-top:5px;" placeholder="Описание (Lore)" />
-          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin:6px 0;cursor:pointer;">
-            <input type="checkbox" id="isGlowChk" checked /> Эффект свечения (Hide Enchants)
-          </label>
-          <button class="pill-btn-soft" id="isInsertBtn">⚡ Вставить ItemStack в Java</button>
-        </div>
 
-        <div class="clean-card">
-          <h4>▦ Дизайнер GUI-меню Minecraft</h4>
-          <p>Визуальная сетка сундука (27 / 54 слота) с автогенерацией Java-кода.</p>
-          <button class="pill-btn" id="openGuiDesignerSideBtn">Открыть дизайнер GUI</button>
-        </div>
-
-        <div class="clean-card">
-          <h4>✦ Студия MiniMessage & HEX</h4>
-          <input class="clean-input" id="mmTextInput" value="${escapeHtml(mm.text)}" />
-          <div class="mm-controls">
-            <input type="color" class="color-pick" id="mmC1" value="${mm.c1}" title="Начальный цвет" />
-            <input type="color" class="color-pick" id="mmC2" value="${mm.c2}" title="Конечный цвет" />
-            <label style="font-size:11.5px;display:flex;align-items:center;gap:5px;cursor:pointer;">
-              <input type="checkbox" id="mmBold" ${mm.bold ? "checked" : ""} /> Жирный
-            </label>
+          <div class="clean-card">
+            <h4>Репозитории</h4>
+            ${(gh.repos || []).map((r) => `<div class="option-row" data-open-url="${escapeHtml(r.url)}"><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}</span><span class="muted-tag">${r.private ? "Private" : "Public"}</span></div>`).join("")}
+            <button class="pill-btn-soft" id="ghRefreshBtn" style="margin-top:8px;">↻ Обновить</button>
           </div>
-          <div id="mmPreview" style="padding:10px;border-radius:10px;background:#070a11;border:1px solid var(--border);text-align:center;font-family:var(--font-mono);font-weight:${mm.bold ? 700 : 400};background-image:linear-gradient(90deg,${mm.c1},${mm.c2});-webkit-background-clip:text;color:transparent;">
-            ${escapeHtml(mm.text)}
+        `;
+        document.getElementById("ghPublishBtn").addEventListener("click", async () => {
+          if (!state.rootDir) { notify("Сначала создайте или откройте проект на диске"); toggleModal("pluginWizardModal", true); return; }
+          const btn = document.getElementById("ghPublishBtn");
+          btn.textContent = "Публикация…";
+          try {
+            const res = await api.github.publish({
+              projectDir: state.rootDir,
+              repoName: document.getElementById("ghRepoName").value.trim(),
+              description: document.getElementById("ghRepoDesc").value.trim(),
+              isPrivate: document.getElementById("ghRepoVis").value === "private"
+            });
+            notify(`Опубликовано: ${res.fullName}`);
+            refreshGitHubStatus();
+            api.openExternal(res.repoUrl);
+          } catch (err) { notify(`Ошибка GitHub: ${err.message}`); } finally { btn.textContent = "Опубликовать репозиторий"; }
+        });
+        document.getElementById("ghQuickPushBtn").addEventListener("click", async () => {
+          if (!state.rootDir) return notify("Откройте папку проекта");
+          try { const res = await api.github.push({ projectDir: state.rootDir, message: "update from AetherIDE" }); notify(res.message); }
+          catch (err) { notify(`Ошибка Push: ${err.message}`); }
+        });
+        document.getElementById("ghRefreshBtn").addEventListener("click", refreshGitHubStatus);
+      } else {
+        sidebarBody.innerHTML = `
+          <div class="clean-card">
+            <h4>Подключение GitHub</h4>
+            <p>Используйте <code>gh auth login</code> или Personal Access Token (с правом <code>repo</code>).</p>
+            <label class="field-label">Personal Access Token</label>
+            <input class="clean-input" type="password" id="ghTokenInput" placeholder="ghp_xxxxxxxx…" />
+            <button class="pill-btn" id="ghConnectTokenBtn">Подключить</button>
+            <button class="pill-btn-soft" id="ghRetryCliBtn" style="margin-top:6px;">Проверить gh CLI</button>
           </div>
-          <div class="btn-row">
-            <button class="pill-btn-soft" id="mmCopyBtn">Копировать тег</button>
-            <button class="pill-btn-soft" id="mmInsertJavaBtn">Вставить в Java</button>
-          </div>
-        </div>
-
-        <div class="clean-card">
-          <h4>⚡ Генератор событий Minecraft</h4>
-          <p>Вставляет готовый обработчик @EventHandler в текущую позицию курсора.</p>
-          ${Assist.MINECRAFT_EVENTS.map(
-            (ev) => `<div class="option-row" data-insert-event="${escapeHtml(ev.id)}"><span>${escapeHtml(ev.label)}</span><span class="muted-tag">+ Код</span></div>`
-          ).join("")}
-        </div>
-
-        <div class="clean-card">
-          <h4>Быстрые шаблоны файлов</h4>
-          <div class="option-row" data-tpl="listener"><span>SettingsListener.java</span><span class="muted-tag">Java</span></div>
-          <div class="option-row" data-tpl="command"><span>AetherCommand.java</span><span class="muted-tag">Java</span></div>
-          <div class="option-row" data-tpl="kotlin"><span>PluginModule.kt</span><span class="muted-tag">Kotlin</span></div>
+        `;
+        document.getElementById("ghConnectTokenBtn").addEventListener("click", async () => {
+          try { await api.github.connectToken(document.getElementById("ghTokenInput").value.trim()); notify("GitHub подключён"); refreshGitHubStatus(); }
+          catch (err) { notify(`Ошибка входа: ${err.message}`); }
+        });
+        document.getElementById("ghRetryCliBtn").addEventListener("click", refreshGitHubStatus);
+      }
+    } else if (state.view === "helpers") {
+      const seg = `
+        <div class="seg-tabs">
+          <button class="seg-tab ${state.helpersTab === "wiki" ? "active" : ""}" data-help-tab="wiki">Wiki</button>
+          <button class="seg-tab ${state.helpersTab === "design" ? "active" : ""}" data-help-tab="design">GUI & MOTD</button>
+          <button class="seg-tab ${state.helpersTab === "gen" ? "active" : ""}" data-help-tab="gen">Генераторы</button>
         </div>
       `;
 
-      document.getElementById("studioOpenRenameBtn").addEventListener("click", () => switchSidebar("rename"));
-      document.getElementById("studioOpenSecBtn").addEventListener("click", () => switchSidebar("security"));
-      document.getElementById("studioOpenSrvBtn").addEventListener("click", () => switchSidebar("server"));
-      document.getElementById("studioOpenGhBtn").addEventListener("click", () => switchSidebar("github"));
-      document.getElementById("studioNewPluginBtn").addEventListener("click", () => toggleModal("pluginWizardModal", true));
-      document.getElementById("studioSnapBtn").addEventListener("click", () => exportActiveCodeSnapshot());
-      document.getElementById("studioPomoBtn").addEventListener("click", () => togglePomodoro());
-
-      const updateMotdPrev = () => {
-        state.motd.l1 = document.getElementById("motdL1Input").value;
-        state.motd.l2 = document.getElementById("motdL2Input").value;
-        if (Extras) {
-          document.getElementById("motdPrev1").innerHTML = Extras.renderMcMotdLine(state.motd.l1);
-          document.getElementById("motdPrev2").innerHTML = Extras.renderMcMotdLine(state.motd.l2);
-        }
-      };
-      document.getElementById("motdL1Input").addEventListener("input", updateMotdPrev);
-      document.getElementById("motdL2Input").addEventListener("input", updateMotdPrev);
-      document.getElementById("motdCopyBtn").addEventListener("click", () => {
-        if (!Extras) return;
-        const val = Extras.toServerPropertiesMotd(state.motd.l1, state.motd.l2);
-        navigator.clipboard && navigator.clipboard.writeText(val);
-        notify("MOTD для server.properties скопирован!");
-      });
-      document.getElementById("motdApplySrvBtn").addEventListener("click", async () => {
-        if (!state.serverInfo || !api.isDesktop) return notify("Сначала подключите папку сервера в панели Сервера");
-        const val = Extras.toServerPropertiesMotd(state.motd.l1, state.motd.l2);
-        state.serverInfo = await api.server.saveSettings({
-          serverDir: state.serverInfo.serverDir,
-          properties: { ...state.serverInfo.properties, motd: val }
+      if (state.helpersTab === "wiki") {
+        const cats = ["Все", "Paper / Bukkit API", "Java Core", "Сборка и Velocity"];
+        const q = state.wikiQuery.trim().toLowerCase();
+        const articles = Wiki.WIKI_ARTICLES.filter((a) => {
+          const catOk = state.wikiCategory === "Все" || a.category === state.wikiCategory;
+          const qOk = !q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.tags.some((t) => t.toLowerCase().includes(q));
+          return catOk && qOk;
         });
-        notify("MOTD записан в server.properties подключённого сервера!");
-      });
-      document.getElementById("isInsertBtn").addEventListener("click", () => {
-        if (!Extras) return;
-        const code = Extras.buildItemStackCode({
-          material: document.getElementById("isMatSel").value,
-          displayName: document.getElementById("isNameInp").value,
-          lore: document.getElementById("isLoreInp").value,
-          cmd: document.getElementById("isCmdInp").value,
-          glow: document.getElementById("isGlowChk").checked
+        sidebarBody.innerHTML = `
+          ${seg}
+          <input class="clean-input" id="wikiSearchInput" value="${escapeHtml(state.wikiQuery)}" placeholder="Поиск по Minecraft & Java Wiki…" />
+          <div class="wiki-cats">
+            ${cats.map((c) => `<button class="wiki-cat-btn ${state.wikiCategory === c ? "active" : ""}" data-wiki-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
+          </div>
+          ${articles
+            .map(
+              (a) => `
+              <div class="wiki-card" data-open-wiki="${escapeHtml(a.id)}">
+                <div class="wiki-thumb-wrap">
+                  <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" class="wiki-thumb" />
+                  <div class="wiki-thumb-overlay">
+                    <span class="frost-badge">${escapeHtml(a.category.split(" ")[0])}</span>
+                    <span class="frost-badge ok-badge">${escapeHtml(a.level)}</span>
+                  </div>
+                </div>
+                <div class="wiki-card-body">
+                  <div class="wiki-card-title">${escapeHtml(a.title)}</div>
+                  <div class="wiki-card-desc">${escapeHtml(a.summary)}</div>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        `;
+        const inp = document.getElementById("wikiSearchInput");
+        inp.addEventListener("input", () => {
+          state.wikiQuery = inp.value;
+          renderSidebar();
+          const ni = document.getElementById("wikiSearchInput");
+          if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
         });
-        insertTextAtCursor(code);
-      });
+      } else if (state.helpersTab === "design") {
+        const mm = state.mm;
+        sidebarBody.innerHTML = `
+          ${seg}
+          <div class="clean-card">
+            <h4>Дизайнер GUI-меню Minecraft</h4>
+            <p>Сетка сундука 27 / 54 слота с генерацией Java-кода.</p>
+            <button class="pill-btn" id="openGuiDesignerSideBtn">Открыть дизайнер GUI</button>
+          </div>
 
-      document.getElementById("openGuiDesignerSideBtn").addEventListener("click", () => {
-        renderGuiGrid();
-        toggleModal("guiDesignerModal", true);
-      });
+          <div class="clean-card">
+            <h4>Конструктор MOTD сервера</h4>
+            <div class="mc-server-preview">
+              <img src="../../assets/aetherdev-logo.jpg" class="mc-srv-icon" alt="Server" />
+              <div class="mc-srv-body">
+                <div class="mc-srv-top"><strong>Minecraft Server</strong><span class="mc-srv-online">142/500</span></div>
+                <div class="mc-motd-line" id="motdPrev1">${Extras ? Extras.renderMcMotdLine(state.motd.l1) : ""}</div>
+                <div class="mc-motd-line" id="motdPrev2">${Extras ? Extras.renderMcMotdLine(state.motd.l2) : ""}</div>
+              </div>
+            </div>
+            <input class="clean-input" id="motdL1Input" value="${escapeHtml(state.motd.l1)}" />
+            <input class="clean-input" id="motdL2Input" value="${escapeHtml(state.motd.l2)}" style="margin-top:5px;" />
+            <div class="btn-row" style="margin-top:6px;">
+              ${(Extras ? Extras.MOTD_PRESETS : []).map((p, i) => `<button class="pill-btn-soft" data-motd-preset="${i}" style="font-size:10.5px;padding:5px;">${p.name.split(" ").slice(1).join(" ")}</button>`).join("")}
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="pill-btn-soft" id="motdCopyBtn">Копировать</button>
+              <button class="pill-btn-soft" id="motdApplySrvBtn">В сервер</button>
+            </div>
+          </div>
 
-      const updateMm = () => {
-        state.mm.text = document.getElementById("mmTextInput").value;
-        state.mm.c1 = document.getElementById("mmC1").value;
-        state.mm.c2 = document.getElementById("mmC2").value;
-        state.mm.bold = document.getElementById("mmBold").checked;
-        const p = document.getElementById("mmPreview");
-        p.textContent = state.mm.text || " ";
-        p.style.fontWeight = state.mm.bold ? "700" : "400";
-        p.style.backgroundImage = `linear-gradient(90deg,${state.mm.c1},${state.mm.c2})`;
-      };
-      ["mmTextInput", "mmC1", "mmC2", "mmBold"].forEach((id) => document.getElementById(id).addEventListener("input", updateMm));
-      document.getElementById("mmCopyBtn").addEventListener("click", () => {
-        const cur = `<gradient:${state.mm.c1}:${state.mm.c2}>${state.mm.bold ? "<bold>" : ""}${state.mm.text}${state.mm.bold ? "</bold>" : ""}</gradient>`;
-        navigator.clipboard && navigator.clipboard.writeText(cur);
-        notify("MiniMessage тег скопирован!");
-      });
-      document.getElementById("mmInsertJavaBtn").addEventListener("click", () => {
-        const cur = `<gradient:${state.mm.c1}:${state.mm.c2}>${state.mm.bold ? "<bold>" : ""}${state.mm.text}${state.mm.bold ? "</bold>" : ""}</gradient>`;
-        insertTextAtCursor(`Component msg = MiniMessage.miniMessage().deserialize("${cur}");`);
-      });
+          <div class="clean-card">
+            <h4>Градиент MiniMessage</h4>
+            <input class="clean-input" id="mmTextInput" value="${escapeHtml(mm.text)}" />
+            <div class="mm-controls">
+              <input type="color" class="color-pick" id="mmC1" value="${mm.c1}" />
+              <input type="color" class="color-pick" id="mmC2" value="${mm.c2}" />
+              <label style="font-size:11.5px;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="mmBold" ${mm.bold ? "checked" : ""} /> Жирный</label>
+            </div>
+            <div id="mmPreview" style="padding:9px;border-radius:8px;background:#070a11;border:1px solid var(--border);text-align:center;font-family:var(--font-mono);font-weight:${mm.bold ? 700 : 400};background-image:linear-gradient(90deg,${mm.c1},${mm.c2});-webkit-background-clip:text;color:transparent;">${escapeHtml(mm.text)}</div>
+            <div class="btn-row">
+              <button class="pill-btn-soft" id="mmCopyBtn">Копировать</button>
+              <button class="pill-btn-soft" id="mmInsertJavaBtn">В Java</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("openGuiDesignerSideBtn").addEventListener("click", () => { renderGuiGrid(); toggleModal("guiDesignerModal", true); });
+        const updateMotdPrev = () => {
+          state.motd.l1 = document.getElementById("motdL1Input").value;
+          state.motd.l2 = document.getElementById("motdL2Input").value;
+          if (Extras) {
+            document.getElementById("motdPrev1").innerHTML = Extras.renderMcMotdLine(state.motd.l1);
+            document.getElementById("motdPrev2").innerHTML = Extras.renderMcMotdLine(state.motd.l2);
+          }
+        };
+        document.getElementById("motdL1Input").addEventListener("input", updateMotdPrev);
+        document.getElementById("motdL2Input").addEventListener("input", updateMotdPrev);
+        document.getElementById("motdCopyBtn").addEventListener("click", () => {
+          if (!Extras) return;
+          navigator.clipboard && navigator.clipboard.writeText(Extras.toServerPropertiesMotd(state.motd.l1, state.motd.l2));
+          notify("MOTD скопирован");
+        });
+        document.getElementById("motdApplySrvBtn").addEventListener("click", async () => {
+          if (!state.serverInfo || !api.isDesktop) return notify("Подключите папку сервера");
+          state.serverInfo = await api.server.saveSettings({
+            serverDir: state.serverInfo.serverDir,
+            properties: { ...state.serverInfo.properties, motd: Extras.toServerPropertiesMotd(state.motd.l1, state.motd.l2) }
+          });
+          notify("MOTD применён к server.properties");
+        });
+        const updateMm = () => {
+          state.mm.text = document.getElementById("mmTextInput").value;
+          state.mm.c1 = document.getElementById("mmC1").value;
+          state.mm.c2 = document.getElementById("mmC2").value;
+          state.mm.bold = document.getElementById("mmBold").checked;
+          const p = document.getElementById("mmPreview");
+          p.textContent = state.mm.text || " ";
+          p.style.fontWeight = state.mm.bold ? "700" : "400";
+          p.style.backgroundImage = `linear-gradient(90deg,${state.mm.c1},${state.mm.c2})`;
+        };
+        ["mmTextInput", "mmC1", "mmC2", "mmBold"].forEach((id) => document.getElementById(id).addEventListener("input", updateMm));
+        document.getElementById("mmCopyBtn").addEventListener("click", () => {
+          const cur = `<gradient:${state.mm.c1}:${state.mm.c2}>${state.mm.bold ? "<bold>" : ""}${state.mm.text}${state.mm.bold ? "</bold>" : ""}</gradient>`;
+          navigator.clipboard && navigator.clipboard.writeText(cur);
+          notify("MiniMessage тег скопирован");
+        });
+        document.getElementById("mmInsertJavaBtn").addEventListener("click", () => {
+          const cur = `<gradient:${state.mm.c1}:${state.mm.c2}>${state.mm.bold ? "<bold>" : ""}${state.mm.text}${state.mm.bold ? "</bold>" : ""}</gradient>`;
+          insertTextAtCursor(`Component msg = MiniMessage.miniMessage().deserialize("${cur}");`);
+        });
+      } else {
+        sidebarBody.innerHTML = `
+          ${seg}
+          <div class="clean-card">
+            <h4>Быстрые переходы</h4>
+            <div class="btn-row">
+              <button class="pill-btn-soft" id="genOpenBuildBtn">Сборка .jar</button>
+              <button class="pill-btn-soft" id="genOpenSecBtn">Декомпилятор</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="pill-btn-soft" id="genOpenSrvBtn">Сервер</button>
+              <button class="pill-btn-soft" id="genOpenGhBtn">GitHub</button>
+            </div>
+          </div>
+
+          <div class="clean-card">
+            <h4>Конструктор ItemStack</h4>
+            <div class="btn-row">
+              <select class="clean-select" id="isMatSel">
+                <option value="DIAMOND_SWORD">DIAMOND_SWORD</option>
+                <option value="NETHERITE_SWORD">NETHERITE_SWORD</option>
+                <option value="NETHER_STAR">NETHER_STAR</option>
+                <option value="TOTEM_OF_UNDYING">TOTEM_OF_UNDYING</option>
+                <option value="DIAMOND">DIAMOND</option>
+              </select>
+              <input class="clean-input" id="isCmdInp" type="number" value="1001" style="max-width:80px;" title="CustomModelData" />
+            </div>
+            <input class="clean-input" id="isNameInp" value="Ледяной Клинок" style="margin-top:5px;" />
+            <input class="clean-input" id="isLoreInp" value="Aetherdev.pro" style="margin-top:5px;" />
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;margin:6px 0;"><input type="checkbox" id="isGlowChk" checked /> Свечение</label>
+            <button class="pill-btn-soft" id="isInsertBtn">Вставить ItemStack</button>
+          </div>
+
+          <div class="clean-card">
+            <h4>События Minecraft (@EventHandler)</h4>
+            ${Assist.MINECRAFT_EVENTS.map((ev) => `<div class="option-row" data-insert-event="${escapeHtml(ev.id)}"><span>${escapeHtml(ev.label)}</span><span class="muted-tag">+ Код</span></div>`).join("")}
+          </div>
+
+          <div class="clean-card">
+            <h4>Шаблоны классов</h4>
+            <div class="option-row" data-tpl="listener"><span>SettingsListener.java</span><span class="muted-tag">Java</span></div>
+            <div class="option-row" data-tpl="command"><span>AetherCommand.java</span><span class="muted-tag">Java</span></div>
+            <div class="option-row" data-tpl="kotlin"><span>PluginModule.kt</span><span class="muted-tag">Kotlin</span></div>
+          </div>
+        `;
+        document.getElementById("genOpenBuildBtn").addEventListener("click", () => switchSidebar("builder"));
+        document.getElementById("genOpenSecBtn").addEventListener("click", () => switchSidebar("security"));
+        document.getElementById("genOpenSrvBtn").addEventListener("click", () => switchSidebar("server"));
+        document.getElementById("genOpenGhBtn").addEventListener("click", () => switchSidebar("github"));
+        document.getElementById("isInsertBtn").addEventListener("click", () => {
+          if (!Extras) return;
+          insertTextAtCursor(Extras.buildItemStackCode({
+            material: document.getElementById("isMatSel").value,
+            displayName: document.getElementById("isNameInp").value,
+            lore: document.getElementById("isLoreInp").value,
+            cmd: document.getElementById("isCmdInp").value,
+            glow: document.getElementById("isGlowChk").checked
+          }));
+        });
+      }
     }
   }
 
@@ -2243,7 +2497,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       ...Object.values(state.files).map((f) => ({ label: f.name, tag: langDisplayName(f.lang), run: () => openFile(f.id) })),
       ...Wiki.WIKI_ARTICLES.map((a) => ({ label: `Wiki: ${a.title}`, tag: a.category, run: () => openWikiArticle(a.id) })),
       { label: "Создать новый плагин (Program Files\\AetherIDE\\Projects)", tag: "Мастер", run: () => toggleModal("pluginWizardModal", true) },
-      { label: "Ренеймер плагинов и Java-классов", tag: "Ренеймер", run: () => switchSidebar("rename") },
+      { label: "Ренеймер плагинов и Java-классов", tag: "Ренеймер", run: () => { state.explorerTab = "rename"; switchSidebar("explorer"); } },
       { label: "Антивирус плагинов (проверка .jar и кода на бэкдоры)", tag: "Защита", run: () => switchSidebar("security") },
       { label: "Декомпилировать и проверить .jar плагин с ПК", tag: "Декомпилятор", run: () => openAndInspectRealJar() },
       { label: "Подключить папку Minecraft сервера (/plugins и консоль)", tag: "Сервер", run: () => pickAndOpenServerFolder() },
@@ -2529,9 +2783,73 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       return;
     }
 
-    const waveEl = e.target.closest("[data-wave-idx]");
-    if (waveEl && Wave) {
-      Wave.playIndex(Number(waveEl.dataset.waveIdx));
+    const expTab = e.target.closest("[data-exp-tab]");
+    if (expTab) { state.explorerTab = expTab.dataset.expTab; renderSidebar(); return; }
+
+    const secTab = e.target.closest("[data-sec-tab]");
+    if (secTab) { state.secTab = secTab.dataset.secTab; renderSidebar(); return; }
+
+    const helpTab = e.target.closest("[data-help-tab]");
+    if (helpTab) { state.helpersTab = helpTab.dataset.helpTab; renderSidebar(); return; }
+
+    const jarResEl = e.target.closest("[data-read-jar-entry]");
+    if (jarResEl && state.jarReport && state.jarReport.jarPath) {
+      const entryName = jarResEl.dataset.readJarEntry;
+      api.jar
+        .readEntry({ jarPath: state.jarReport.jarPath, entryName })
+        .then((res) => {
+          if (!res) return;
+          const base = entryName.split("/").pop() || entryName;
+          const tabId = `jarres://${entryName}`;
+          state.files[tabId] = {
+            id: tabId,
+            name: base,
+            ...fileIconMeta(base),
+            dirty: false,
+            isDecompiled: true,
+            content: res.content
+          };
+          openFile(tabId);
+          editorSubbar.classList.remove("hidden");
+          editorSubbar.innerHTML = `<span>Ресурс JAR • <strong>${escapeHtml(entryName)}</strong></span>`;
+        })
+        .catch((err) => notify(`Ошибка чтения ресурса: ${err.message}`));
+      return;
+    }
+
+    const mTab = e.target.closest("[data-music-tab]");
+    if (mTab) {
+      state.musicTab = mTab.dataset.musicTab;
+      renderSidebar();
+      if (state.musicTab === "radio" && (!Wave.radioStations || !Wave.radioStations.length)) {
+        Wave.loadRadio(state.musicRadioTag).then(() => { if (state.view === "music") renderSidebar(); });
+      }
+      return;
+    }
+
+    const mCat = e.target.closest("[data-music-cat]");
+    if (mCat) { state.musicCat = mCat.dataset.musicCat; renderSidebar(); return; }
+
+    const rTag = e.target.closest("[data-radio-tag]");
+    if (rTag && Wave) {
+      state.musicRadioTag = rTag.dataset.radioTag;
+      notify("Загрузка живых 24/7 радиостанций…");
+      Wave.loadRadio(state.musicRadioTag).then(() => renderSidebar());
+      return;
+    }
+
+    const playCat = e.target.closest("[data-play-cat]");
+    if (playCat && Wave) {
+      const list = Wave.catalog.filter((t) => t.cat === playCat.dataset.playCat);
+      Wave.playFromList(list, Number(playCat.dataset.playIdx));
+      return;
+    }
+
+    const playSrc = e.target.closest("[data-play-src]");
+    if (playSrc && Wave) {
+      const src = playSrc.dataset.playSrc;
+      const list = src === "search" ? Wave.searchResults : src === "radio" ? Wave.radioStations : Wave.localTracks;
+      Wave.playFromList(list, Number(playSrc.dataset.playIdx));
       return;
     }
 
@@ -2543,12 +2861,6 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       if (set.has(ln)) set.delete(ln);
       else set.add(ln);
       renderGutterAndMarkers();
-      return;
-    }
-
-    const bSlide = e.target.closest("[data-banner-slide]");
-    if (bSlide) {
-      applyBannerSlide(Number(bSlide.dataset.bannerSlide));
       return;
     }
 
@@ -2670,13 +2982,59 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   document.getElementById("statusSkillBtn").addEventListener("click", () => toggleModal("onboardingModal", true));
   document.getElementById("menuOpenQuizBtn").addEventListener("click", () => { projectMenu.classList.add("hidden"); toggleModal("onboardingModal", true); });
   document.getElementById("reopenQuizBtn").addEventListener("click", () => { toggleModal("settingsModal", false); toggleModal("onboardingModal", true); });
-  document.getElementById("statusGhBtn").addEventListener("click", () => switchSidebar("github"));
+  const settingsOpenSiteBtn = document.getElementById("settingsOpenSiteBtn");
+  if (settingsOpenSiteBtn) settingsOpenSiteBtn.addEventListener("click", () => api && api.openExternal("https://aetherdev.pro"));
   document.getElementById("settingsCheckUpdBtn").addEventListener("click", () => { toggleModal("settingsModal", false); checkForUpdates(true); });
   document.getElementById("updLaterBtn").addEventListener("click", () => { sessionStorage.setItem("aether_upd_later", "1"); toggleModal("updateModal", false); });
-  document.getElementById("updNowBtn").addEventListener("click", () => {
-    if (state.updateInfo && state.updateInfo.downloadUrl && api) api.openExternal(state.updateInfo.downloadUrl);
-    toggleModal("updateModal", false);
+  document.getElementById("updNowBtn").addEventListener("click", async () => {
+    const info = state.updateInfo;
+    if (!info || !api) return toggleModal("updateModal", false);
+
+    if (api.isDesktop && info.assetUrl && api.update.install) {
+      const pw = document.getElementById("updProgressWrap");
+      const actions = document.getElementById("updActions");
+      const pf = document.getElementById("updProgFill");
+      const pt = document.getElementById("updProgText");
+      if (pw) pw.classList.remove("hidden");
+      if (actions) actions.classList.add("hidden");
+      if (pf) pf.style.width = "5%";
+      if (pt) pt.textContent = `Загрузка ${info.assetName || "обновления"}…`;
+      try {
+        const res = await api.update.install({ assetUrl: info.assetUrl, assetName: info.assetName, downloadUrl: info.downloadUrl });
+        if (pt) pt.textContent = res.launched ? "Установщик запущен — перезапуск AetherIDE…" : "Обновление загружено! Открыта папка с файлом.";
+      } catch (err) {
+        if (actions) actions.classList.remove("hidden");
+        if (pt) pt.textContent = `Ошибка загрузки: ${err.message}`;
+        notify(`Ошибка автообновления: ${err.message}`);
+      }
+    } else {
+      api.openExternal(info.assetUrl || info.downloadUrl);
+      toggleModal("updateModal", false);
+    }
   });
+
+  if (api && api.update && api.update.onProgress) {
+    api.update.onProgress((prog) => {
+      const pf = document.getElementById("updProgFill");
+      const pt = document.getElementById("updProgText");
+      if (pf) pf.style.width = `${prog.percent || 0}%`;
+      if (pt) {
+        pt.textContent = prog.percent >= 100
+          ? "100% — запуск установщика…"
+          : `${prog.percent}% • ${prog.receivedMB} / ${prog.totalMB} МБ (${prog.speedMBs} МБ/с)`;
+      }
+    });
+  }
+
+  if (api && api.build && api.build.onLog) {
+    api.build.onLog((line) => {
+      state.terminalEntries.push({ type: /^✓/.test(line) ? "ok" : /^✗/.test(line) ? "info" : "dim", text: line });
+      if (state.dockTab === "terminal") {
+        renderDock();
+        dockBody.scrollTop = dockBody.scrollHeight;
+      }
+    });
+  }
 
   // Onboarding Quiz Finish / Skip
   document.getElementById("finishQuizBtn").addEventListener("click", () => {
@@ -2757,34 +3115,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     document.body.classList.toggle("winter-on", state.winterMode);
   });
 
-  // v1.3.0 Studio Rotating Banner, Code Snapshot, Bookmarks, Pomodoro, Key Sounds & Music
-  const bannerCopy = document.getElementById("studioBannerCopy");
-  const bannerBadge = document.getElementById("bannerBadge");
-  const bannerText = document.getElementById("bannerText");
-  const bannerCtaText = document.getElementById("bannerCtaText");
-
-  function applyBannerSlide(idx) {
-    if (!Extras || !Extras.STUDIO_SLIDES.length) return;
-    state.bannerSlide = ((idx % Extras.STUDIO_SLIDES.length) + Extras.STUDIO_SLIDES.length) % Extras.STUDIO_SLIDES.length;
-    const slide = Extras.STUDIO_SLIDES[state.bannerSlide];
-    if (bannerCopy) bannerCopy.classList.add("swapping");
-    setTimeout(() => {
-      if (bannerBadge) bannerBadge.textContent = slide.badge;
-      if (bannerText) bannerText.textContent = slide.text;
-      if (bannerCtaText) bannerCtaText.textContent = slide.cta;
-      document.querySelectorAll("[data-banner-slide]").forEach((d) =>
-        d.classList.toggle("active", Number(d.dataset.bannerSlide) === state.bannerSlide)
-      );
-      if (bannerCopy) bannerCopy.classList.remove("swapping");
-    }, 160);
-  }
-  setInterval(() => {
-    const sb = document.getElementById("studioBanner");
-    if (sb && !sb.classList.contains("hidden") && state.workMode === "lite") {
-      applyBannerSlide(state.bannerSlide + 1);
-    }
-  }, 6500);
-
+  // v1.4.0 Code Snapshot, Bookmarks, Pomodoro, Key Sounds & Music Player Sync
   const codeSnapBtn = document.getElementById("codeSnapBtn");
   if (codeSnapBtn) codeSnapBtn.addEventListener("click", exportActiveCodeSnapshot);
   const nextBookmarkBtn = document.getElementById("nextBookmarkBtn");
@@ -2792,12 +3123,10 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   const pomodoroBtn = document.getElementById("pomodoroBtn");
   if (pomodoroBtn) pomodoroBtn.addEventListener("click", togglePomodoro);
 
-  // Sync saved key-sound button state
   document.querySelectorAll("[data-keysound]").forEach((b) =>
     b.classList.toggle("active", b.dataset.keysound === state.keySound)
   );
 
-  // Live 1s Session Timer & Pomodoro Tick
   setInterval(() => {
     state.sessionSec++;
     const el = document.getElementById("pomodoroText");
@@ -2809,7 +3138,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         if (Extras) Extras.playBellChime();
         const pb = document.getElementById("pomodoroBtn");
         if (pb) pb.classList.remove("pomo-on");
-        notify("🎉 25 минут фокуса завершены! Сделайте перерыв 5 минут.");
+        notify("25 минут фокуса завершены — сделайте перерыв 5 минут.");
       }
       const m = String(Math.floor(state.pomodoro.leftSec / 60)).padStart(2, "0");
       const s = String(state.pomodoro.leftSec % 60).padStart(2, "0");
@@ -2817,23 +3146,12 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     } else {
       const m = String(Math.floor(state.sessionSec / 60)).padStart(2, "0");
       const s = String(state.sessionSec % 60).padStart(2, "0");
-      if (el) el.textContent = `⏱ ${m}:${s}`;
+      if (el) el.textContent = `${m}:${s}`;
     }
   }, 1000);
 
   const openSiteBtn = document.getElementById("openAetherdevSiteBtn");
   if (openSiteBtn) openSiteBtn.addEventListener("click", () => api && api.openExternal("https://aetherdev.pro"));
-  const hideBannerBtn = document.getElementById("hideBannerBtn");
-  const studioBanner = document.getElementById("studioBanner");
-  if (hideBannerBtn && studioBanner) {
-    hideBannerBtn.addEventListener("click", () => {
-      studioBanner.classList.add("hidden");
-      try { sessionStorage.setItem("aether_banner_hidden", "1"); } catch {}
-    });
-    try {
-      if (sessionStorage.getItem("aether_banner_hidden") === "1") studioBanner.classList.add("hidden");
-    } catch {}
-  }
 
   const applyEditorFontSize = () => {
     const px = `${state.fontSize}px`;
@@ -2913,40 +3231,42 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     });
   }
 
-  // AetherWave Built-in Music Player Integration (Zero Registration)
+  // AetherMusic 105+ Hits & Online Search Integration
   const miniPlayBtn = document.getElementById("miniPlayBtn");
   const miniNextBtn = document.getElementById("miniNextBtn");
   const miniMusicOpenBtn = document.getElementById("miniMusicOpenBtn");
   const musicLiveDot = document.getElementById("musicLiveDot");
   const webAudioFileInput = document.getElementById("webAudioFileInput");
-  let lastTrackCount = Wave ? Wave.tracks.length : 0;
 
   if (Wave) {
-    const syncMusicUI = (ms) => {
+    const fmtT = (sec) => {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+    const syncMusicUI = (ms, progressOnly) => {
       if (miniPlayBtn) miniPlayBtn.textContent = ms.isPlaying ? "⏸" : "▶";
-      if (miniMusicOpenBtn) miniMusicOpenBtn.textContent = `${ms.isPlaying ? "♫" : "♪"} ${ms.current.title}`;
+      if (miniMusicOpenBtn && ms.current) {
+        miniMusicOpenBtn.textContent = `${ms.isPlaying ? "♫" : "♪"} ${ms.current.title}`;
+      }
       if (musicLiveDot) musicLiveDot.classList.toggle("hidden", !ms.isPlaying);
       if (state.view === "music") {
-        if (ms.tracks.length !== lastTrackCount) {
-          lastTrackCount = ms.tracks.length;
-          renderSidebar();
-        } else {
+        const curEl = document.getElementById("musicCurTime");
+        const durEl = document.getElementById("musicDurTime");
+        const seekEl = document.getElementById("musicSeekBar");
+        if (curEl) curEl.textContent = fmtT(ms.currentTime);
+        if (durEl) durEl.textContent = ms.current && ms.current.isLiveRadio ? "LIVE" : fmtT(ms.duration);
+        if (seekEl && ms.duration > 0) seekEl.value = String(Math.round((ms.currentTime / ms.duration) * 1000));
+        if (!progressOnly) {
           const wt = document.getElementById("waveTitle");
           const ws = document.getElementById("waveSub");
           const wst = document.getElementById("waveStatus");
           const wpb = document.getElementById("wavePlayBtn");
-          if (wt) wt.textContent = ms.current.title;
-          if (ws) ws.textContent = ms.current.artist;
+          const cov = document.getElementById("musicCoverImg");
+          if (wt && ms.current) wt.textContent = ms.current.title;
+          if (ws && ms.current) ws.textContent = ms.current.artist;
           if (wst) wst.textContent = ms.statusMsg;
           if (wpb) wpb.textContent = ms.isPlaying ? "⏸" : "▶";
-          document.querySelectorAll("[data-wave-idx]").forEach((row) => {
-            const idx = Number(row.dataset.waveIdx);
-            row.classList.toggle("active", idx === ms.currentIndex);
-            const tag = row.querySelector(".muted-tag");
-            if (tag) tag.textContent = idx === ms.currentIndex && ms.isPlaying ? "♫" : "▶";
-          });
-          const volVal = document.querySelector(".wave-vol-row span:last-child");
-          if (volVal) volVal.textContent = `${Math.round(ms.volume * 100)}%`;
+          if (cov && ms.current && ms.current.cover) cov.src = ms.current.cover;
         }
       }
     };
@@ -2959,23 +3279,18 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       webAudioFileInput.addEventListener("change", (e) => {
         const list = Array.from(e.target.files || []).map((f) => ({
           title: f.name.replace(/\.[^.]+$/, ""),
-          artist: "Мой трек (Устройство)",
+          artist: "Локальный файл",
           url: URL.createObjectURL(f)
         }));
         if (list.length) {
           Wave.addLocalTracks(list);
+          state.musicTab = "local";
+          renderSidebar();
           notify(`Добавлено треков: ${list.length}`);
         }
         e.target.value = "";
       });
     }
-
-    const waveAnimLoop = () => {
-      const cvs = document.getElementById("waveCanvas");
-      if (cvs) Wave.drawWaveCanvas(cvs);
-      requestAnimationFrame(waveAnimLoop);
-    };
-    requestAnimationFrame(waveAnimLoop);
   }
 
   ["paletteModal", "settingsModal", "updateModal", "pluginWizardModal", "guiDesignerModal", "onboardingModal"].forEach((id) => {

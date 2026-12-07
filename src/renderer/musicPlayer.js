@@ -1,218 +1,261 @@
 /**
- * AetherIDE v2.0.0 — AetherWave ("Моя Волна") Built-in Lightweight Music Engine
- * Zero registration, ~0 KB footprint, works online (public coding streams),
- * offline (built-in Web Audio Lo-Fi synth), AND with your own local .mp3/.wav/.flac tracks!
+ * AetherIDE v1.4.0 — AetherMusic Player Engine
+ * - 105 curated popular TikTok & YouTube chart tracks (5 categories)
+ * - Real-time online search for ANY song (Deezer / iTunes API, zero registration)
+ * - 24/7 Live Radio streams (Phonk, TikTok Hits, Rap, Russian Pop, Gaming)
+ * - Local audio files (.mp3 / .wav / .ogg / .flac)
+ * - Seek bar, HD album covers, auto-next, volume & status bar mini-player
  */
 (function (global) {
   "use strict";
 
-  const PRESET_WAVES = [
-    {
-      id: "lofi",
-      title: "Моя волна: Зимний Lo-Fi",
-      artist: "Groove Salad • Coding Chill",
-      vibe: "lofi",
-      color1: "#60a5fa",
-      color2: "#a78bfa",
-      url: "https://ice1.somafm.com/groovesalad-128-mp3",
-      isStream: true
-    },
-    {
-      id: "synthwave",
-      title: "Synthwave & Retrowave",
-      artist: "Nightride FM • Neon Drive",
-      vibe: "synth",
-      color1: "#38bdf8",
-      color2: "#818cf8",
-      url: "https://stream.nightride.fm/nightride.m4a",
-      isStream: true
-    },
-    {
-      id: "cyber",
-      title: "Cyber & Hacker Focus",
-      artist: "DEF CON Radio • Deep Code",
-      vibe: "cyber",
-      color1: "#22d3ee",
-      color2: "#3b82f6",
-      url: "https://ice1.somafm.com/defcon-128-mp3",
-      isStream: true
-    },
-    {
-      id: "vapor",
-      title: "Vaporwave & Chillhop",
-      artist: "SomaFM • Midnight Beats",
-      vibe: "vapor",
-      color1: "#93c5fd",
-      color2: "#c084fc",
-      url: "https://ice1.somafm.com/vaporwaves-128-mp3",
-      isStream: true
-    },
-    {
-      id: "ambient",
-      title: "Космический Ambient",
-      artist: "Drone Zone • Без отвлечений",
-      vibe: "ambient",
-      color1: "#7dd3fc",
-      color2: "#6366f1",
-      url: "https://ice1.somafm.com/dronezone-128-mp3",
-      isStream: true
-    },
-    {
-      id: "offline-synth",
-      title: "Офлайн Волна (Генератор Lo-Fi)",
-      artist: "AetherWave Synth • Работает без интернета",
-      vibe: "offline",
-      color1: "#93c5fd",
-      color2: "#5b8def",
-      url: null,
-      isSynth: true
-    }
+  const HIT_CATALOG = [
+    // === 🔥 TIKTOK ВИРУСНЫЕ (25) ===
+    { title: "METAMORPHOSIS", artist: "INTERWORLD", cat: "tiktok" },
+    { title: "Murder In My Mind", artist: "Kordhell", cat: "tiktok" },
+    { title: "Close Eyes", artist: "DVRST", cat: "tiktok" },
+    { title: "NEON BLADE", artist: "MoonDeity", cat: "tiktok" },
+    { title: "Kerosene", artist: "Crystal Castles", cat: "tiktok" },
+    { title: "The Perfect Girl", artist: "Mareux", cat: "tiktok" },
+    { title: "Dark Beach", artist: "Pastel Ghost", cat: "tiktok" },
+    { title: "Black Out Days", artist: "Phantogram", cat: "tiktok" },
+    { title: "Sweater Weather", artist: "The Neighbourhood", cat: "tiktok" },
+    { title: "505", artist: "Arctic Monkeys", cat: "tiktok" },
+    { title: "BIRDS OF A FEATHER", artist: "Billie Eilish", cat: "tiktok" },
+    { title: "Espresso", artist: "Sabrina Carpenter", cat: "tiktok" },
+    { title: "Beautiful Things", artist: "Benson Boone", cat: "tiktok" },
+    { title: "MILLION DOLLAR BABY", artist: "Tommy Richman", cat: "tiktok" },
+    { title: "i like the way you kiss me", artist: "Artemas", cat: "tiktok" },
+    { title: "Gata Only", artist: "FloyyMenor", cat: "tiktok" },
+    { title: "Die With A Smile", artist: "Lady Gaga Bruno Mars", cat: "tiktok" },
+    { title: "APT.", artist: "ROSE Bruno Mars", cat: "tiktok" },
+    { title: "greedy", artist: "Tate McRae", cat: "tiktok" },
+    { title: "FE!N", artist: "Travis Scott", cat: "tiktok" },
+    { title: "Sky", artist: "Playboi Carti", cat: "tiktok" },
+    { title: "Doja", artist: "Central Cee", cat: "tiktok" },
+    { title: "Kill Bill", artist: "SZA", cat: "tiktok" },
+    { title: "Lose Control", artist: "Teddy Swims", cat: "tiktok" },
+    { title: "Blinding Lights", artist: "The Weeknd", cat: "tiktok" },
+
+    // === ⚡ PHONK & EDIT (22) ===
+    { title: "Live Another Day", artist: "Kordhell", cat: "phonk" },
+    { title: "Scopin", artist: "Kordhell", cat: "phonk" },
+    { title: "Dream Space", artist: "DVRST", cat: "phonk" },
+    { title: "Disaster", artist: "KSLV Noh", cat: "phonk" },
+    { title: "Why Not", artist: "Ghostface Playa", cat: "phonk" },
+    { title: "Sahara", artist: "Hensonn", cat: "phonk" },
+    { title: "North Memphis", artist: "Pharmacist", cat: "phonk" },
+    { title: "GTG", artist: "Freddie Dredd", cat: "phonk" },
+    { title: "Phonky Town", artist: "PlayaPhonk", cat: "phonk" },
+    { title: "COWBELL WARRIOR!", artist: "SXMPRA", cat: "phonk" },
+    { title: "WARNING", artist: "MC ORSEN", cat: "phonk" },
+    { title: "PRINCE OF DARKNESS", artist: "SHADXWBXRN", cat: "phonk" },
+    { title: "GigaChad Theme", artist: "g3ox_em", cat: "phonk" },
+    { title: "ODIUM", artist: "LXST CXNTURY", cat: "phonk" },
+    { title: "SUICIDE YEAR", artist: "WEEDMANE", cat: "phonk" },
+    { title: "Kill Yourself Part III", artist: "$uicideboy$", cat: "phonk" },
+    { title: "WAKE UP!", artist: "MoonDeity", cat: "phonk" },
+    { title: "Vendetta!", artist: "MUPP", cat: "phonk" },
+    { title: "SLAY!", artist: "Eternxlkz", cat: "phonk" },
+    { title: "FUNK DO BOUNCE", artist: "Ariis", cat: "phonk" },
+    { title: "RAPTURE", artist: "INTERWORLD", cat: "phonk" },
+    { title: "IN THE CLUB", artist: "Mishashi Sensei", cat: "phonk" },
+
+    // === 🎧 YOUTUBE ТОП ХИТЫ (22) ===
+    { title: "Believer", artist: "Imagine Dragons", cat: "youtube" },
+    { title: "Faded", artist: "Alan Walker", cat: "youtube" },
+    { title: "Alone", artist: "Marshmello", cat: "youtube" },
+    { title: "Mockingbird", artist: "Eminem", cat: "youtube" },
+    { title: "Without Me", artist: "Eminem", cat: "youtube" },
+    { title: "Numb", artist: "Linkin Park", cat: "youtube" },
+    { title: "In the End", artist: "Linkin Park", cat: "youtube" },
+    { title: "Flashing Lights", artist: "Kanye West", cat: "youtube" },
+    { title: "Not Like Us", artist: "Kendrick Lamar", cat: "youtube" },
+    { title: "God's Plan", artist: "Drake", cat: "youtube" },
+    { title: "Superhero", artist: "Metro Boomin", cat: "youtube" },
+    { title: "Mask Off", artist: "Future", cat: "youtube" },
+    { title: "Circles", artist: "Post Malone", cat: "youtube" },
+    { title: "Starboy", artist: "The Weeknd", cat: "youtube" },
+    { title: "Save Your Tears", artist: "The Weeknd", cat: "youtube" },
+    { title: "Levitating", artist: "Dua Lipa", cat: "youtube" },
+    { title: "Viva La Vida", artist: "Coldplay", cat: "youtube" },
+    { title: "Counting Stars", artist: "OneRepublic", cat: "youtube" },
+    { title: "Stressed Out", artist: "Twenty One Pilots", cat: "youtube" },
+    { title: "The Search", artist: "NF", cat: "youtube" },
+    { title: "In Da Club", artist: "50 Cent", cat: "youtube" },
+    { title: "Still D.R.E.", artist: "Dr. Dre", cat: "youtube" },
+
+    // === 🇷🇺 RU / СНГ ЧАРТ (20) ===
+    { title: "I Got Love", artist: "Miyagi", cat: "ru" },
+    { title: "Minor", artist: "Miyagi Andy Panda", cat: "ru" },
+    { title: "Kosandra", artist: "Miyagi Andy Panda", cat: "ru" },
+    { title: "Asphalt 8", artist: "MACAN", cat: "ru" },
+    { title: "IVL", artist: "MACAN", cat: "ru" },
+    { title: "Сансара", artist: "Баста", cat: "ru" },
+    { title: "Это любовь", artist: "Скриптонит", cat: "ru" },
+    { title: "Положение", artist: "Скриптонит", cat: "ru" },
+    { title: "Cadillac", artist: "MORGENSHTERN", cat: "ru" },
+    { title: "Gimme The Loot", artist: "Big Baby Tape", cat: "ru" },
+    { title: "Дежавю", artist: "kizaru", cat: "ru" },
+    { title: "Lost Angeles", artist: "FRIENDLY THUG 52 NGG", cat: "ru" },
+    { title: "Я плачу", artist: "A.V.G", cat: "ru" },
+    { title: "Ты и я", artist: "Xcho", cat: "ru" },
+    { title: "Комета", artist: "JONY", cat: "ru" },
+    { title: "Дорога дальняя", artist: "Jakone", cat: "ru" },
+    { title: "Сияй", artist: "Ramil'", cat: "ru" },
+    { title: "Отпускай", artist: "Три дня дождя", cat: "ru" },
+    { title: "Godzilla", artist: "BEARWOLF", cat: "ru" },
+    { title: "Малиновая лада", artist: "GAYAZOV$ BROTHER$", cat: "ru" },
+
+    // === 🎮 GAMING & NIGHT DRIVE (16) ===
+    { title: "MEGALOVANIA", artist: "Toby Fox", cat: "gaming" },
+    { title: "Sweden", artist: "C418", cat: "gaming" },
+    { title: "Subwoofer Lullaby", artist: "C418", cat: "gaming" },
+    { title: "Pigstep", artist: "Lena Raine", cat: "gaming" },
+    { title: "Resonance", artist: "HOME", cat: "gaming" },
+    { title: "Nightcall", artist: "Kavinsky", cat: "gaming" },
+    { title: "Midnight City", artist: "M83", cat: "gaming" },
+    { title: "Around the World", artist: "Daft Punk", cat: "gaming" },
+    { title: "Get Lucky", artist: "Daft Punk", cat: "gaming" },
+    { title: "Ghosts 'n' Stuff", artist: "deadmau5", cat: "gaming" },
+    { title: "Shelter", artist: "Porter Robinson", cat: "gaming" },
+    { title: "Sky High", artist: "Elektronomia", cat: "gaming" },
+    { title: "The Spectre", artist: "Alan Walker", cat: "gaming" },
+    { title: "Candyland", artist: "Tobu", cat: "gaming" },
+    { title: "Unity", artist: "TheFatRat", cat: "gaming" },
+    { title: "Nekozilla", artist: "Different Heaven", cat: "gaming" }
+  ].map((t, idx) => ({
+    id: `hit-${idx + 1}`,
+    ...t,
+    cover: "",
+    streamUrl: null,
+    source: "Чарт"
+  }));
+
+  const RADIO_TAGS = [
+    { tag: "phonk", label: "⚡ Phonk 24/7" },
+    { tag: "hits", label: "🔥 Топ Хиты" },
+    { tag: "hiphop", label: "🎧 Rap / Trap" },
+    { tag: "russian", label: "🇷🇺 RU Хиты" },
+    { tag: "lofi", label: "🌙 Lo-Fi" }
   ];
 
-  // Lightweight Built-in Web Audio Generative Lo-Fi Synth (zero audio files, 0 KB!)
-  class OfflineLofiSynth {
-    constructor() {
-      this.ctx = null;
-      this.gain = null;
-      this.timer = null;
-      this.running = false;
-      this.volume = 0.45;
-      this.step = 0;
-    }
-
-    start(vol) {
-      if (this.running) return;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
-      this.gain = this.ctx.createGain();
-      this.gain.gain.value = (vol ?? this.volume) * 0.25;
-      this.gain.connect(this.ctx.destination);
-      this.running = true;
-
-      const chords = [
-        [220.0, 261.63, 329.63, 392.0],   // Am7
-        [174.61, 220.0, 261.63, 329.63],  // Fmaj7
-        [196.0, 246.94, 293.66, 392.0],   // G6
-        [164.81, 196.0, 246.94, 293.66]   // Em7
-      ];
-
-      const playStep = () => {
-        if (!this.running || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const chord = chords[this.step % chords.length];
-        this.step++;
-
-        for (const freq of chord) {
-          const osc = this.ctx.createOscillator();
-          const filter = this.ctx.createBiquadFilter();
-          const env = this.ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now);
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(680, now);
-
-          env.gain.setValueAtTime(0.001, now);
-          env.gain.exponentialRampToValueAtTime(0.18, now + 0.35);
-          env.gain.exponentialRampToValueAtTime(0.001, now + 2.7);
-
-          osc.connect(filter);
-          filter.connect(env);
-          env.connect(this.gain);
-          osc.start(now);
-          osc.stop(now + 2.75);
-        }
-      };
-
-      playStep();
-      this.timer = setInterval(playStep, 2800);
-    }
-
-    setVolume(v) {
-      this.volume = v;
-      if (this.gain && this.ctx) {
-        this.gain.gain.setTargetAtTime(v * 0.25, this.ctx.currentTime, 0.08);
-      }
-    }
-
-    stop() {
-      this.running = false;
-      if (this.timer) clearInterval(this.timer);
-      this.timer = null;
-      if (this.ctx) {
-        try { this.ctx.close(); } catch {}
-        this.ctx = null;
-      }
+  // Android / Web direct search fallback (iTunes + RadioBrowser support open fetch)
+  async function webSearchTracks(query, limit = 20) {
+    try {
+      const res = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&entity=song&limit=${limit}`
+      );
+      const data = await res.json();
+      return (data.results || [])
+        .filter((t) => t.previewUrl)
+        .map((t) => ({
+          id: `it-${t.trackId}`,
+          title: t.trackName,
+          artist: t.artistName || "Unknown",
+          cover: (t.artworkUrl100 || "").replace("100x100", "250x250"),
+          duration: Math.round((t.trackTimeMillis || 30000) / 1000),
+          streamUrl: t.previewUrl,
+          source: "iTunes"
+        }));
+    } catch {
+      return [];
     }
   }
 
-  class AetherWavePlayer {
+  async function webFetchRadio(tag) {
+    try {
+      const res = await fetch(
+        `https://de1.api.radio-browser.info/json/stations/bytag/${encodeURIComponent(tag)}?limit=10&order=clickcount&reverse=true&hidebroken=true`
+      );
+      const list = await res.json();
+      return (list || [])
+        .filter((s) => s.url_resolved && /^https?:\/\//i.test(s.url_resolved))
+        .slice(0, 8)
+        .map((s) => ({
+          id: `rb-${s.stationuuid}`,
+          title: String(s.name || "Radio").trim().slice(0, 44),
+          artist: `${s.countrycode || "LIVE"} • ${s.bitrate || 128} kbps`,
+          cover: s.favicon || "",
+          streamUrl: s.url_resolved,
+          isLiveRadio: true,
+          source: "Radio 24/7"
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  class AetherMusicEngine {
     constructor() {
       this.audio = new Audio();
-      this.audio.crossOrigin = "anonymous";
-      this.synth = new OfflineLofiSynth();
-      this.tracks = [...PRESET_WAVES];
+      this.catalog = HIT_CATALOG;
+      this.activeQueue = [...HIT_CATALOG];
+      this.localTracks = [];
+      this.searchResults = [];
+      this.radioStations = [];
       this.currentIndex = 0;
+      this.currentTrack = HIT_CATALOG[0];
       this.isPlaying = false;
-      this.volume = 0.6;
-      this.statusMsg = "Готов • без регистрации";
+      this.isLoading = false;
+      this.volume = 0.65;
+      this.statusMsg = `${HIT_CATALOG.length} треков • онлайн-поиск готов`;
       this.listeners = new Set();
-      this.phase = 0;
+      this.resolveCache = new Map();
 
       this.audio.volume = this.volume;
 
       this.audio.addEventListener("playing", () => {
         this.isPlaying = true;
-        this.statusMsg = this.getCurrent().isStream ? "Прямой эфир • без регистрации" : "Воспроизведение";
+        this.isLoading = false;
+        this.statusMsg = this.currentTrack.isLiveRadio
+          ? "Прямой эфир 24/7"
+          : this.currentTrack.isLocal
+          ? "Локальный файл"
+          : `Играет • ${this.currentTrack.source || "Онлайн"}`;
         this.emit();
       });
 
       this.audio.addEventListener("pause", () => {
-        if (!this.synth.running) {
+        if (!this.isLoading) {
           this.isPlaying = false;
           this.statusMsg = "Пауза";
           this.emit();
         }
       });
 
+      this.audio.addEventListener("timeupdate", () => this.emitProgress());
+
       this.audio.addEventListener("ended", () => {
         this.next();
       });
 
       this.audio.addEventListener("error", () => {
-        const cur = this.getCurrent();
-        if (cur && cur.isStream) {
-          // Seamless fallback to built-in offline synth if network blocks stream
-          this.statusMsg = "Эфир недоступен — включена Офлайн-Волна";
-          this.audio.pause();
-          this.synth.start(this.volume);
-          this.isPlaying = true;
-          this.emit();
-        }
+        this.isLoading = false;
+        this.isPlaying = false;
+        this.statusMsg = "Поток недоступен — проверьте интернет";
+        this.emit();
       });
     }
 
-    onChange(fn) {
-      this.listeners.add(fn);
-    }
-
+    onChange(fn) { this.listeners.add(fn); }
     emit() {
-      for (const fn of this.listeners) {
-        try { fn(this.getState()); } catch {}
-      }
+      const s = this.getState();
+      for (const fn of this.listeners) { try { fn(s, false); } catch {} }
     }
-
-    getCurrent() {
-      return this.tracks[this.currentIndex] || this.tracks[0];
+    emitProgress() {
+      const s = this.getState();
+      for (const fn of this.listeners) { try { fn(s, true); } catch {} }
     }
 
     getState() {
-      const cur = this.getCurrent();
       return {
-        tracks: this.tracks,
+        current: this.currentTrack,
         currentIndex: this.currentIndex,
-        current: cur,
+        queue: this.activeQueue,
+        catalogCount: this.catalog.length,
         isPlaying: this.isPlaying,
+        isLoading: this.isLoading,
         volume: this.volume,
         statusMsg: this.statusMsg,
         currentTime: this.audio.currentTime || 0,
@@ -220,141 +263,144 @@
       };
     }
 
-    addLocalTracks(newTracks) {
-      if (!newTracks || !newTracks.length) return;
-      const startIdx = this.tracks.length;
-      for (const t of newTracks) {
-        this.tracks.push({
-          id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          title: t.title,
-          artist: t.artist || "Мой трек",
-          color1: "#38bdf8",
-          color2: "#60a5fa",
-          url: t.url,
-          isLocal: true
-        });
+    async search(query) {
+      const q = String(query || "").trim();
+      if (!q) return [];
+      const api = window.aetherAPI;
+      let res = [];
+      if (api && api.isDesktop && api.music && api.music.search) {
+        res = await api.music.search(q);
+      } else {
+        res = await webSearchTracks(q, 24);
       }
-      this.playIndex(startIdx);
+      this.searchResults = res;
+      return res;
     }
 
-    playIndex(index) {
-      if (index < 0 || index >= this.tracks.length) return;
-      this.currentIndex = index;
-      const track = this.getCurrent();
-      this.synth.stop();
-      this.audio.pause();
+    async loadRadio(tag = "phonk") {
+      const api = window.aetherAPI;
+      let res = [];
+      if (api && api.isDesktop && api.music && api.music.radio) {
+        res = await api.music.radio(tag);
+      } else {
+        res = await webFetchRadio(tag);
+      }
+      this.radioStations = res;
+      return res;
+    }
 
-      if (track.isSynth) {
-        this.synth.start(this.volume);
-        this.isPlaying = true;
-        this.statusMsg = "Офлайн синтез • 0 МБ трафика";
+    addLocalTracks(list) {
+      if (!list || !list.length) return;
+      for (const t of list) {
+        this.localTracks.push({
+          id: `loc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: t.title,
+          artist: t.artist || "Мой трек",
+          cover: "",
+          streamUrl: t.url,
+          isLocal: true,
+          source: "Файл"
+        });
+      }
+      this.playFromList(this.localTracks, this.localTracks.length - list.length);
+    }
+
+    async playFromList(list, index) {
+      if (!list || !list.length) return;
+      const safeIdx = ((index % list.length) + list.length) % list.length;
+      this.activeQueue = list;
+      this.currentIndex = safeIdx;
+      const track = list[safeIdx];
+      this.currentTrack = track;
+      this.isLoading = true;
+      this.statusMsg = "Поиск и загрузка трека...";
+      this.audio.pause();
+      this.emit();
+
+      let url = track.streamUrl;
+      if (!url) {
+        const key = `${track.artist} ${track.title}`.toLowerCase();
+        if (this.resolveCache.has(key)) {
+          const hit = this.resolveCache.get(key);
+          url = hit.streamUrl;
+          track.streamUrl = url;
+          if (!track.cover && hit.cover) track.cover = hit.cover;
+          track.source = hit.source;
+        } else {
+          try {
+            const api = window.aetherAPI;
+            let hit = null;
+            if (api && api.isDesktop && api.music && api.music.resolve) {
+              hit = await api.music.resolve(`${track.artist} ${track.title}`);
+            } else {
+              const arr = await webSearchTracks(`${track.artist} ${track.title}`, 2);
+              hit = arr[0] || null;
+            }
+            if (hit && hit.streamUrl) {
+              this.resolveCache.set(key, hit);
+              url = hit.streamUrl;
+              track.streamUrl = url;
+              if (!track.cover && hit.cover) track.cover = hit.cover;
+              track.source = hit.source;
+            }
+          } catch {}
+        }
+      }
+
+      if (!url) {
+        this.isLoading = false;
+        this.isPlaying = false;
+        this.statusMsg = "Нет интернета или трек не найден";
         this.emit();
         return;
       }
 
-      this.statusMsg = "Подключение к волне...";
-      this.isPlaying = true;
-      this.emit();
-      this.audio.src = track.url;
+      this.audio.src = url;
       this.audio.volume = this.volume;
       this.audio.play().catch(() => {
-        this.statusMsg = "Автозапуск ограничен — нажмите ▶";
+        this.isLoading = false;
         this.isPlaying = false;
+        this.statusMsg = "Нажмите ▶ для запуска";
         this.emit();
       });
     }
 
     toggle() {
-      const cur = this.getCurrent();
       if (this.isPlaying) {
-        this.synth.stop();
         this.audio.pause();
         this.isPlaying = false;
         this.statusMsg = "Пауза";
         this.emit();
+      } else if (this.audio.src) {
+        this.audio.play().catch(() => this.playFromList(this.activeQueue, this.currentIndex));
       } else {
-        if (cur.isSynth) {
-          this.synth.start(this.volume);
-          this.isPlaying = true;
-          this.statusMsg = "Офлайн синтез • 0 МБ трафика";
-          this.emit();
-        } else if (!this.audio.src || this.audio.src !== cur.url) {
-          this.playIndex(this.currentIndex);
-        } else {
-          this.audio.play().catch(() => {});
-        }
+        this.playFromList(this.activeQueue, this.currentIndex);
       }
     }
 
     next() {
-      this.playIndex((this.currentIndex + 1) % this.tracks.length);
+      if (!this.activeQueue.length) return;
+      this.playFromList(this.activeQueue, this.currentIndex + 1);
     }
 
     prev() {
-      this.playIndex((this.currentIndex - 1 + this.tracks.length) % this.tracks.length);
+      if (!this.activeQueue.length) return;
+      this.playFromList(this.activeQueue, this.currentIndex - 1);
+    }
+
+    seek(ratio) {
+      if (Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+        this.audio.currentTime = Math.max(0, Math.min(1, Number(ratio))) * this.audio.duration;
+      }
     }
 
     setVolume(v) {
       this.volume = Math.max(0, Math.min(1, Number(v)));
       this.audio.volume = this.volume;
-      this.synth.setVolume(this.volume);
-      this.emit();
-    }
-
-    drawWaveCanvas(canvas) {
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
-      const cy = h / 2;
-      const cur = this.getCurrent();
-
-      this.phase += this.isPlaying ? 0.045 : 0.01;
-      ctx.clearRect(0, 0, w, h);
-
-      // Yandex-Music-style glowing "Моя Волна" organic pulsing aura
-      const baseR = Math.min(w, h) * 0.31;
-      const layers = [
-        { scale: 1.24, alpha: 0.16, color: cur.color2 || "#818cf8", speed: 1.0 },
-        { scale: 1.08, alpha: 0.28, color: cur.color1 || "#60a5fa", speed: -1.3 },
-        { scale: 0.92, alpha: 0.55, color: "#93c5fd", speed: 1.7 }
-      ];
-
-      for (const l of layers) {
-        ctx.beginPath();
-        const points = 48;
-        for (let i = 0; i <= points; i++) {
-          const ang = (i / points) * Math.PI * 2;
-          const amp = this.isPlaying ? 7.5 : 2.2;
-          const wave =
-            Math.sin(ang * 3 + this.phase * l.speed) * amp +
-            Math.cos(ang * 5 - this.phase * 1.4) * (amp * 0.5);
-          const r = baseR * l.scale + wave;
-          const x = cx + Math.cos(ang) * r;
-          const y = cy + Math.sin(ang) * r;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.fillStyle = l.color;
-        ctx.globalAlpha = l.alpha;
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      // Equalizer bars below orb
-      const bars = 22;
-      const barW = (w - 36) / bars;
-      for (let i = 0; i < bars; i++) {
-        const energy = this.isPlaying
-          ? 6 + Math.abs(Math.sin(this.phase * 2.1 + i * 0.55) * Math.cos(this.phase + i * 0.3)) * 22
-          : 3;
-        ctx.fillStyle = i % 2 === 0 ? "rgba(147,197,253,0.72)" : "rgba(91,141,239,0.58)";
-        ctx.fillRect(18 + i * barW, h - energy - 4, Math.max(2, barW - 3), energy);
-      }
+      this.emitProgress();
     }
   }
 
-  global.AetherWave = new AetherWavePlayer();
+  global.AetherWave = new AetherMusicEngine();
+  global.AetherMusicMeta = { HIT_CATALOG, RADIO_TAGS };
 })(window);

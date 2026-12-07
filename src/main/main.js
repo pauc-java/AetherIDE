@@ -1,5 +1,5 @@
 /**
- * AetherIDE v1.3.0 Main Process — Native Console-Free Cross-Platform Desktop Window
+ * AetherIDE v1.4.0 Main Process — Native Console-Free Cross-Platform Desktop Window
  * Windows / Linux / macOS • Studio: Aetherdev.pro
  */
 const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
@@ -9,15 +9,17 @@ const fs = require("fs");
 
 const { detectInstalledJdks } = require("../core/jdkDetector");
 const { scanProjectTree, writeFileOnDisk, createPluginProject } = require("../core/projectFs");
-const { runBuildCheck } = require("../core/buildRunner");
-const { inspectJarFile } = require("../core/jarInspector");
-const { checkUpdates } = require("../core/updater");
+const { runRealPluginBuild, ensureMinecraftSdk, getSdkStatus, detectBuildTools } = require("../core/buildRunner");
+const { inspectJarFile, readEntryFromJar } = require("../core/jarInspector");
+const { checkUpdates, downloadAndInstallUpdate } = require("../core/updater");
 const { previewRenameInMemory, applyRenameOnDisk } = require("../core/renamer");
+const { searchOnlineTracks, resolveTrackStream, fetchLiveRadioStations } = require("../core/musicService");
 const {
   scanJarForViruses,
   scanSourceProject,
   decompileClassFromJar,
   downloadCfrDecompiler,
+  exportJarToProject,
   hasCfrDecompiler
 } = require("../core/jarScanner");
 const {
@@ -68,7 +70,7 @@ function createWindow() {
     show: false,
     backgroundColor: "#060910",
     icon: path.join(ROOT_DIR, "assets", iconFile),
-    title: "AetherIDE v1.3.0 — Studio Edition | Aetherdev.pro",
+    title: "AetherIDE v1.4.0 — Studio Edition | Aetherdev.pro",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -113,6 +115,7 @@ ipcMain.handle("system:jdks", () => ({
   defaultProjectsDir: getDefaultProjectsDir(),
   fallbackProjectsDir: getFallbackProjectsDir(),
   hasCfr: hasCfrDecompiler(app.getPath("userData")),
+  sdkStatus: getSdkStatus(app.getPath("userData")),
   jdks: detectInstalledJdks()
 }));
 
@@ -169,7 +172,7 @@ ipcMain.handle("fs:createPlugin", async (_, options) => {
   }
 });
 
-// -------------------- RENAMER (PLUGINS & CLASSES) --------------------
+// -------------------- RENAMER --------------------
 ipcMain.handle("rename:preview", (_, payload) => previewRenameInMemory(payload.files, payload));
 ipcMain.handle("rename:applyDisk", (_, payload) => {
   const result = applyRenameOnDisk(payload.rootDir, payload);
@@ -177,10 +180,38 @@ ipcMain.handle("rename:applyDisk", (_, payload) => {
   return { ...result, project };
 });
 
-// -------------------- BUILD & JAVAC --------------------
-ipcMain.handle("build:run", async (_, { files, javaMajor, projectDir }) => runBuildCheck(files, javaMajor, projectDir));
+// -------------------- REAL PLUGIN JAR BUILDER --------------------
+ipcMain.handle("build:sdkStatus", (_, projectDir) => ({
+  sdk: getSdkStatus(app.getPath("userData")),
+  tools: detectBuildTools(projectDir)
+}));
 
-// -------------------- JAR INSPECTOR, DECOMPILER & ANTIVIRUS --------------------
+ipcMain.handle("build:ensureSdk", async () => {
+  await ensureMinecraftSdk(app.getPath("userData"), (line) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("build:log", line);
+  });
+  return getSdkStatus(app.getPath("userData"));
+});
+
+ipcMain.handle("build:run", async (_, { files, javaMajor, projectDir, buildMode, extraJars }) => {
+  return runRealPluginBuild({
+    filesMap: files,
+    preferredMajor: javaMajor,
+    projectDir,
+    buildMode: buildMode || "auto",
+    extraJars: extraJars || [],
+    userDataDir: app.getPath("userData"),
+    onLog: (line) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("build:log", line);
+    }
+  });
+});
+
+ipcMain.handle("build:showInFolder", (_, filePath) => {
+  if (filePath && fs.existsSync(filePath)) shell.showItemInFolder(filePath);
+});
+
+// -------------------- JAR DECOMPILER, RESOURCE VIEWER & ANTIVIRUS --------------------
 ipcMain.handle("jar:pickAndInspect", async () => {
   const res = await dialog.showOpenDialog(mainWindow, {
     title: "Выберите .jar файл плагина",
@@ -210,12 +241,24 @@ ipcMain.handle("jar:scanFile", async (_, jarPath) => {
 
 ipcMain.handle("jar:scanProject", async (_, filesMap) => scanSourceProject(filesMap));
 
+ipcMain.handle("jar:readEntry", async (_, { jarPath, entryName }) => {
+  return { entryName, content: readEntryFromJar(jarPath, entryName) };
+});
+
 ipcMain.handle("jar:decompileClass", async (_, { jarPath, className }) => {
   return decompileClassFromJar(jarPath, className, app.getPath("userData"));
 });
 
-ipcMain.handle("jar:downloadCfr", async () => {
-  return downloadCfrDecompiler(app.getPath("userData"));
+ipcMain.handle("jar:downloadCfr", async () => downloadCfrDecompiler(app.getPath("userData")));
+
+ipcMain.handle("jar:exportProject", async (_, { jarPath }) => {
+  const res = await dialog.showOpenDialog(mainWindow, {
+    title: "Выберите папку, куда декомпилировать весь .jar проект",
+    defaultPath: getFallbackProjectsDir(),
+    properties: ["openDirectory", "createDirectory"]
+  });
+  if (res.canceled || !res.filePaths.length) return null;
+  return exportJarToProject(jarPath, res.filePaths[0], app.getPath("userData"));
 });
 
 // -------------------- SERVER MANAGER --------------------
@@ -237,14 +280,18 @@ ipcMain.handle("server:genStartScript", (_, { serverDir, coreJar, ramGB }) => {
   const scriptPath = generateAikarStartScript(serverDir, coreJar, ramGB);
   return { scriptPath };
 });
-ipcMain.handle("server:deployJar", async (_, { serverDir }) => {
-  const res = await dialog.showOpenDialog(mainWindow, {
-    title: "Выберите собранный .jar плагин для установки в /plugins",
-    filters: [{ name: "Plugin JAR (*.jar)", extensions: ["jar"] }],
-    properties: ["openFile"]
-  });
-  if (res.canceled || !res.filePaths.length) return null;
-  return deployJarToServer(res.filePaths[0], serverDir);
+ipcMain.handle("server:deployJar", async (_, { serverDir, jarPath }) => {
+  let target = jarPath;
+  if (!target) {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: "Выберите собранный .jar плагин для установки в /plugins",
+      filters: [{ name: "Plugin JAR (*.jar)", extensions: ["jar"] }],
+      properties: ["openFile"]
+    });
+    if (res.canceled || !res.filePaths.length) return null;
+    target = res.filePaths[0];
+  }
+  return deployJarToServer(target, serverDir);
 });
 ipcMain.handle("server:start", (_, { serverDir, coreJar, ramGB, javaMajor }) => {
   return startLocalServer(
@@ -253,24 +300,23 @@ ipcMain.handle("server:start", (_, { serverDir, coreJar, ramGB, javaMajor }) => 
     ramGB,
     javaMajor,
     (line) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("server:log", line);
-      }
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("server:log", line);
     },
     (code) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("server:exit", code);
-      }
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("server:exit", code);
     }
   );
 });
 ipcMain.handle("server:cmd", (_, cmd) => sendServerCommand(cmd));
 ipcMain.handle("server:stop", () => stopLocalServer());
 
-// -------------------- LOCAL MUSIC TRACK PICKER --------------------
+// -------------------- MUSIC ONLINE SEARCH & RADIO --------------------
+ipcMain.handle("music:search", async (_, query) => searchOnlineTracks(query, 25));
+ipcMain.handle("music:resolve", async (_, query) => resolveTrackStream(query));
+ipcMain.handle("music:radio", async (_, tag) => fetchLiveRadioStations(tag));
 ipcMain.handle("music:pickTracks", async () => {
   const res = await dialog.showOpenDialog(mainWindow, {
-    title: "Выберите аудиофайлы (.mp3, .wav, .ogg, .flac) для AetherWave",
+    title: "Выберите аудиофайлы (.mp3, .wav, .ogg, .flac)",
     filters: [{ name: "Аудиофайлы", extensions: ["mp3", "wav", "ogg", "flac", "m4a"] }],
     properties: ["openFile", "multiSelections"]
   });
@@ -290,8 +336,20 @@ ipcMain.handle("github:disconnect", async () => disconnectGitHub(app.getPath("us
 ipcMain.handle("github:publish", async (_, options) => publishPluginRepo(app.getPath("userData"), options));
 ipcMain.handle("github:push", async (_, payload) => commitAndPush(app.getPath("userData"), payload));
 
-// -------------------- AUTO-UPDATER & SHELL --------------------
+// -------------------- REAL AUTO-UPDATER & SHELL --------------------
 ipcMain.handle("update:check", async () => checkUpdates(ROOT_DIR));
+ipcMain.handle("update:install", async (_, payload) => {
+  const res = await downloadAndInstallUpdate(payload, (prog) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("update:progress", prog);
+  });
+  if (res.launched) {
+    setTimeout(() => app.quit(), 450);
+  } else if (res.filePath) {
+    shell.showItemInFolder(res.filePath);
+  }
+  return res;
+});
+
 ipcMain.handle("shell:openExternal", async (_, url) => {
   if (url && /^https?:\/\//i.test(url)) await shell.openExternal(url);
 });
