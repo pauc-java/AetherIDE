@@ -1,5 +1,6 @@
 /**
- * AetherIDE v1.4.0 Main Process — Native Console-Free Cross-Platform Desktop Window
+ * AetherIDE v1.5.0 Main Process — Cross-Platform Desktop Window (Electron dev / fallback)
+ * Primary Production Desktop Engine: Native Rust / Tauri v2 (src-tauri/)
  * Windows / Linux / macOS • Studio: Aetherdev.pro
  */
 const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
@@ -70,7 +71,7 @@ function createWindow() {
     show: false,
     backgroundColor: "#060910",
     icon: path.join(ROOT_DIR, "assets", iconFile),
-    title: "AetherIDE v1.4.0 — Studio Edition | Aetherdev.pro",
+    title: "AetherIDE v1.5.0 — Native Rust Studio | Aetherdev.pro",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

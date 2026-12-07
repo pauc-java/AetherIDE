@@ -1,10 +1,10 @@
 /* ============================================================
-   AetherIDE v1.4.0 — Official Studio Edition (Aetherdev.pro)
-   - Real .JAR Plugin Builder (JDK javac + cached Spigot/Adventure SDK + jar + Gradle/Maven)
-   - Full .JAR Decompiler (Auto-CFR, Package Tree, Resource Viewer, Full Project Export) & Antivirus
+   AetherIDE v1.5.0 — Native Rust Studio Edition (Aetherdev.pro)
+   - Native Rust / Tauri v2 Desktop Engine (~8 MB, instant startup) + Electron/Android support
+   - Real .JAR Plugin Builder (JDK javac + cached Spigot/Adventure SDK + native ZIP JAR)
+   - Full .JAR Decompiler (Auto-CFR 0.152, Package Tree, Resource Viewer, Project Export) & Antivirus
+   - Pro Minecraft GUI Studio (46 Materials, 7 ItemFlags, Enchants, Lore, Actions, Java + YAML)
    - 105 TikTok & YouTube Hits + Online Song Search + 24/7 Live Radio (Zero Registration)
-   - Real Auto-Updater (Desktop in-app download & launch + Android APK live check)
-   - Clean Official Studio UI + Optimized Android Mobile Layout
    ============================================================ */
 
 (function () {
@@ -145,7 +145,7 @@
     music: { async pickTracks() { return []; } },
     update: {
       async check() {
-        const cur = "1.4.0";
+        const cur = "1.5.0";
         const cmp = (a, b) => {
           const pa = String(a).replace(/^v/i, "").split(".").map(Number);
           const pb = String(b).replace(/^v/i, "").split(".").map(Number);
@@ -205,6 +205,7 @@
   const Assist = window.AetherAssist;
   const Wave = window.AetherWave;
   const MusicMeta = window.AetherMusicMeta;
+  const GuiStudio = window.AetherGuiStudio;
   const Extras = window.AetherExtras;
 
   const INITIAL_FILES = {
@@ -341,18 +342,6 @@ pluginManagement {
     }
   };
 
-  const MATERIAL_EMOJI = {
-    DIAMOND: "💎",
-    NETHER_STAR: "✦",
-    DIAMOND_SWORD: "⚔",
-    EMERALD: "◆",
-    GOLD_INGOT: "▰",
-    CHEST: "▣",
-    BOOK: "📖",
-    GRAY_STAINED_GLASS_PANE: "░",
-    BARRIER: "✖"
-  };
-
   // -------------------- STATE --------------------
   const state = {
     rootDir: null,
@@ -410,18 +399,19 @@ pluginManagement {
     wikiQuery: "",
     wikiCategory: "Все",
     activeWikiArticle: null,
+    showWelcome: false,
     github: { connected: false, user: null, repos: [], loading: true },
     mm: { text: "AetherIDE • Aetherdev.pro", c1: "#e2e8f0", c2: "#5b8def", bold: true },
-    guiDesigner: { size: 27, slots: { 13: { mat: "NETHER_STAR", name: "Меню Aetherdev" }, 22: { mat: "BARRIER", name: "Закрыть" } } },
+    guiPro: GuiStudio ? GuiStudio.createDefaultState() : null,
     projectConfig: { name: "AeFunSettings", groupId: "aether.dev.pro", version: "1.0.0", javaMajor: 21, api: "paper" },
     diagnosticsByFile: {},
     buildErrors: [],
     terminalEntries: [
-      { type: "info", text: "AetherIDE v1.4.0 — Official Studio Edition (Aetherdev.pro)" },
-      { type: "dim", text: "Нажмите «▶ Собрать .jar» для реальной компиляции и упаковки плагина." }
+      { type: "info", text: `AetherIDE v1.5.0 — ${api && api.isRustNative ? "Native Rust Engine" : "Official Studio Edition"} (Aetherdev.pro)` },
+      { type: "dim", text: "Нажмите «▶ Собрать .jar» для реальной компиляции или логотип AetherIDE для стартового экрана." }
     ],
     updateInfo: null,
-    currentVersion: "1.4.0",
+    currentVersion: "1.5.0",
     callPopup: { open: false, items: [], selected: 0, title: "Помощь по вызовам", filterLen: 0 }
   };
 
@@ -435,6 +425,7 @@ pluginManagement {
   const quickfixBar = document.getElementById("quickfixBar");
   const editorSubbar = document.getElementById("editorSubbar");
   const wikiReader = document.getElementById("wikiReader");
+  const welcomeScreen = document.getElementById("welcomeScreen");
   const editorBody = document.getElementById("editorBody");
   const editorGutter = document.getElementById("editorGutter");
   const lineMarkers = document.getElementById("lineMarkers");
@@ -570,6 +561,7 @@ pluginManagement {
   function openWikiArticle(articleId) {
     const art = Wiki.WIKI_ARTICLES.find((a) => a.id === articleId);
     if (!art) return;
+    closeWelcomeScreen(true);
     state.activeWikiArticle = art;
     editorBody.classList.add("hidden");
     quickfixBar.classList.add("hidden");
@@ -626,90 +618,571 @@ pluginManagement {
   function closeWikiReader() {
     state.activeWikiArticle = null;
     wikiReader.classList.add("hidden");
-    editorBody.classList.remove("hidden");
+    if (!state.showWelcome) editorBody.classList.remove("hidden");
     updateQuickFixBar();
   }
 
-  // -------------------- MINECRAFT GUI DESIGNER --------------------
-  function renderGuiGrid() {
-    const grid = document.getElementById("mcChestGrid");
-    const size = state.guiDesigner.size;
-    let html = "";
-    for (let i = 0; i < size; i++) {
-      const slot = state.guiDesigner.slots[i];
-      if (slot) {
-        html += `<button class="mc-slot filled" data-mc-slot="${i}" title="Слот ${i}: ${escapeHtml(slot.name)} (${slot.mat})"><span>${MATERIAL_EMOJI[slot.mat] || "◈"}</span><span class="mc-slot-num">${i}</span></button>`;
-      } else {
-        html += `<button class="mc-slot" data-mc-slot="${i}" title="Пустой слот ${i}"><span class="mc-slot-num">${i}</span></button>`;
-      }
-    }
-    grid.innerHTML = html;
+  // -------------------- WELCOME / QUICK-START DASHBOARD --------------------
+  function renderWelcomeScreen() {
+    if (!welcomeScreen) return;
+    const isRust = Boolean(api && api.isRustNative);
+    const engineBadge = isRust
+      ? `<span class="env-pill rust">⚡ Rust Native • Tauri v2</span>`
+      : api && api.isDesktop
+      ? `<span class="env-pill">Desktop Studio</span>`
+      : `<span class="env-pill">Android Mobile</span>`;
+    const jdkLabel = state.selectedJdk ? `✓ ${state.selectedJdk.label}` : "JDK не обнаружен";
+    const sdkLabel = state.sdkStatus && state.sdkStatus.ready
+      ? `✓ Spigot/Adventure SDK (${state.sdkStatus.present}/${state.sdkStatus.total})`
+      : "SDK 1.21.4 (автозагрузка)";
+    const cfrLabel = state.hasCfr ? "✓ Декомпилятор CFR 0.152" : "CFR 0.152 (автоустановка)";
+    const ghLabel = state.github && state.github.connected && state.github.user
+      ? `✓ GitHub @${state.github.user.login}`
+      : "GitHub не подключён";
+
+    welcomeScreen.innerHTML = `
+      <div class="welcome-inner">
+        <div class="welcome-hero">
+          <div class="welcome-hero-left">
+            <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="welcome-logo" />
+            <div>
+              <h1>AetherIDE <span class="ver-pill ${isRust ? "rust-pill" : ""}">v${state.currentVersion}</span></h1>
+              <p>Профессиональная среда разработки Minecraft-плагинов (Paper, Spigot, Velocity) от студии Aetherdev.pro — реальная компиляция .jar, CFR-декомпилятор, антивирус, сервер и Pro GUI Studio.</p>
+            </div>
+          </div>
+          <button class="action-pill action-pill-primary" id="welcomeBackCodeBtn" style="flex-shrink:0;">К коду →</button>
+        </div>
+
+        <div class="welcome-pills">
+          ${engineBadge}
+          <span class="env-pill ${state.selectedJdk ? "ok" : ""}">${escapeHtml(jdkLabel)}</span>
+          <span class="env-pill ${state.sdkStatus && state.sdkStatus.ready ? "ok" : ""}">${escapeHtml(sdkLabel)}</span>
+          <span class="env-pill ${state.hasCfr ? "ok" : ""}">${escapeHtml(cfrLabel)}</span>
+          <span class="env-pill ${state.github && state.github.connected ? "ok" : ""}">${escapeHtml(ghLabel)}</span>
+        </div>
+
+        <div class="welcome-grid">
+          <button class="welcome-card" id="wcNewPluginBtn">
+            <div class="wc-ico">✦</div>
+            <div>
+              <strong>Создать Minecraft-плагин</strong>
+              <span>Paper / Spigot / Velocity с готовыми командами, Listener, конфигом и мгновенной сборкой в .jar</span>
+            </div>
+          </button>
+
+          <button class="welcome-card" id="wcOpenFolderBtn">
+            <div class="wc-ico">📁</div>
+            <div>
+              <strong>Открыть папку проекта</strong>
+              <span>Полное дерево файлов, ренеймер классов и плагинов, live-анализатор и Quick-Fix</span>
+            </div>
+          </button>
+
+          <button class="welcome-card" id="wcDecompileBtn">
+            <div class="wc-ico">🛡</div>
+            <div>
+              <strong>Декомпилировать и проверить .jar</strong>
+              <span>Исходный Java-код через CFR 0.152, экспорт целого плагина в проект + антивирус бэкдоров</span>
+            </div>
+          </button>
+
+          <button class="welcome-card" id="wcGuiStudioBtn">
+            <div class="wc-ico">▣</div>
+            <div>
+              <strong>Pro Minecraft GUI Studio</strong>
+              <span>46 предметов, все 7 ItemFlag, чары, CustomModelData, Lore, права, клики → Java + DeluxeMenus YAML</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="welcome-footer">
+          <span>Текущий проект: <strong>${escapeHtml(state.projectName)}</strong> • Файлов: <strong>${Object.keys(state.files).length}</strong></span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="action-pill" id="wcServerBtn">Сервер /plugins</button>
+            <button class="action-pill" id="wcMusicBtn">Музыка 105+</button>
+            <button class="action-pill" id="wcSiteBtn">Aetherdev.pro ↗</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("welcomeBackCodeBtn").addEventListener("click", () => closeWelcomeScreen(false));
+    document.getElementById("wcNewPluginBtn").addEventListener("click", () => { closeWelcomeScreen(false); toggleModal("pluginWizardModal", true); });
+    document.getElementById("wcOpenFolderBtn").addEventListener("click", () => { closeWelcomeScreen(false); openFolderFromDisk(); });
+    document.getElementById("wcDecompileBtn").addEventListener("click", () => { closeWelcomeScreen(false); openAndInspectRealJar(); });
+    document.getElementById("wcGuiStudioBtn").addEventListener("click", () => { renderGuiGrid(); toggleModal("guiDesignerModal", true); });
+    document.getElementById("wcServerBtn").addEventListener("click", () => { closeWelcomeScreen(false); switchSidebar("server"); });
+    document.getElementById("wcMusicBtn").addEventListener("click", () => { closeWelcomeScreen(false); switchSidebar("music"); });
+    document.getElementById("wcSiteBtn").addEventListener("click", () => api && api.openExternal("https://aetherdev.pro"));
   }
 
-  function generateGuiJavaCode() {
-    const title = document.getElementById("guiTitleInput").value.trim() || "Меню Aetherdev";
-    const size = state.guiDesigner.size;
-    const pkg = state.projectConfig.groupId || "pro.aetherdev";
-    const entries = Object.entries(state.guiDesigner.slots);
+  function openWelcomeScreen() {
+    if (!welcomeScreen) return;
+    state.showWelcome = true;
+    state.activeWikiArticle = null;
+    wikiReader.classList.add("hidden");
+    editorBody.classList.add("hidden");
+    quickfixBar.classList.add("hidden");
+    editorSubbar.classList.add("hidden");
+    welcomeScreen.classList.remove("hidden");
+    renderWelcomeScreen();
+    renderTabs();
+  }
 
-    const itemsCode = entries
-      .map(
-        ([slot, info]) =>
-          `        inv.setItem(${slot}, createItem(Material.${info.mat}, "${info.name.replace(/"/g, '\\"')}"));`
-      )
-      .join("\n");
+  function closeWelcomeScreen(keepEditorHidden = false) {
+    if (!welcomeScreen) return;
+    state.showWelcome = false;
+    welcomeScreen.classList.add("hidden");
+    if (!keepEditorHidden && !state.activeWikiArticle) {
+      editorBody.classList.remove("hidden");
+      updateQuickFixBar();
+    }
+    renderTabs();
+  }
 
-    const code = `package ${pkg}.gui;
+  // -------------------- PRO MINECRAFT GUI STUDIO (ZERO STUBS) --------------------
+  function renderMcTextHtml(raw) {
+    if (Extras && Extras.renderMcMotdLine) return Extras.renderMcMotdLine(String(raw || ""));
+    return escapeHtml(String(raw || "").replace(/&[0-9a-flmnork]/gi, ""));
+  }
 
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
+  function createBlankSlot(material, name, actionType) {
+    return {
+      material: material || "DIAMOND",
+      amount: 1,
+      name: name || "&bНовый предмет",
+      lore: ["&7Описание предмета", "&e▶ Нажмите, чтобы выбрать"],
+      customModelData: 0,
+      skullOwner: "",
+      unbreakable: false,
+      glow: false,
+      enchant: "NONE",
+      enchantLevel: 1,
+      flags: ["HIDE_ATTRIBUTES"],
+      actionType: actionType || "NONE",
+      actionValue: "",
+      clickPermission: "",
+      closeOnClick: false
+    };
+  }
 
-public final class AetherMenuGUI implements Listener {
-
-    private static final String TITLE = "${title.replace(/"/g, '\\"')}";
-
-    public static void open(Player player) {
-        Inventory inv = Bukkit.createInventory(null, ${size}, TITLE);
-${itemsCode || "        // Добавьте предметы в слоты"}
-        player.openInventory(inv);
+  function updateGuiTooltipAndSummary() {
+    if (!GuiStudio || !state.guiPro) return;
+    const cfg = state.guiPro;
+    const configured = Object.keys(cfg.slots).filter((k) => Number(k) < cfg.size);
+    const actCount = configured.filter((k) => cfg.slots[k] && cfg.slots[k].actionType && cfg.slots[k].actionType !== "NONE").length;
+    const sumEl = document.getElementById("guiProSummary");
+    if (sumEl) {
+      sumEl.textContent = `Слотов настроено: ${configured.length} / ${cfg.size} • Активных действий клика: ${actCount}`;
     }
 
-    private static ItemStack createItem(Material material, String name) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(name);
-            item.setItemMeta(meta);
+    const titlePrev = document.getElementById("guiChestTitlePrev");
+    if (titlePrev) titlePrev.innerHTML = renderMcTextHtml(cfg.title || "&8Меню");
+
+    const tt = document.getElementById("guiMcTooltip");
+    if (!tt) return;
+    const sel = cfg.slots[cfg.selectedSlot];
+    if (!sel) {
+      tt.innerHTML = `<div style="color:#64748b;">Слот #${cfg.selectedSlot} пуст — нажмите «+ Создать предмет» справа или выберите любой слот в сетке.</div>`;
+      return;
+    }
+    const loreHtml = (sel.lore || [])
+      .map((line) => `<div>${line.trim() ? renderMcTextHtml(line) : "&nbsp;"}</div>`)
+      .join("");
+    const metaTags = [];
+    metaTags.push(`Material.${sel.material}`);
+    if ((Number(sel.amount) || 1) > 1) metaTags.push(`x${sel.amount}`);
+    if (sel.enchant && sel.enchant !== "NONE") metaTags.push(`✦ ${sel.enchant} ${sel.enchantLevel || 1}`);
+    else if (sel.glow) metaTags.push("✦ Glow");
+    if (Number(sel.customModelData) > 0) metaTags.push(`CMD: ${sel.customModelData}`);
+    if (sel.unbreakable) metaTags.push("Unbreakable");
+    if (sel.flags && sel.flags.length) metaTags.push(`Flags: ${sel.flags.length}`);
+    if (sel.actionType && sel.actionType !== "NONE") metaTags.push(`Click: ${sel.actionType}`);
+    if (sel.clickPermission) metaTags.push(`Perm: ${sel.clickPermission}`);
+
+    tt.innerHTML = `
+      <div style="font-size:13px;">${renderMcTextHtml(sel.name && sel.name.trim() ? sel.name : "&7" + sel.material)}</div>
+      ${sel.enchant && sel.enchant !== "NONE" && !(sel.flags || []).includes("HIDE_ENCHANTS") ? `<div style="color:#a8a8a8;font-size:11px;">${escapeHtml(sel.enchant)} ${sel.enchantLevel || 1}</div>` : ""}
+      ${loreHtml}
+      ${sel.unbreakable && !(sel.flags || []).includes("HIDE_UNBREAKABLE") ? `<div style="color:#5555ff;font-size:11px;">Неразрушимый</div>` : ""}
+      <div class="mc-tt-meta">${metaTags.map((t) => `<span class="mc-tt-tag">${escapeHtml(t)}</span>`).join("")}</div>
+    `;
+  }
+
+  function renderGuiGrid() {
+    const root = document.getElementById("guiProRoot");
+    if (!root || !GuiStudio) return;
+    if (!state.guiPro) state.guiPro = GuiStudio.createDefaultState();
+    const cfg = state.guiPro;
+    if (cfg.selectedSlot >= cfg.size) cfg.selectedSlot = 0;
+
+    let slotsHtml = "";
+    for (let i = 0; i < cfg.size; i++) {
+      const s = cfg.slots[i];
+      const isSel = i === cfg.selectedSlot;
+      if (s) {
+        const isGlass = s.material.includes("GLASS_PANE");
+        const hasGlow = Boolean(s.glow || (s.enchant && s.enchant !== "NONE"));
+        const hasAct = Boolean(s.actionType && s.actionType !== "NONE");
+        const cls = ["gui-slot-pro", "filled", isGlass ? "is-glass" : "", hasGlow ? "has-glow" : "", isSel ? "selected" : ""].filter(Boolean).join(" ");
+        slotsHtml += `
+          <button class="${cls}" data-gui-slot="${i}" title="Слот #${i}: ${escapeHtml(s.material)} (ПКМ — очистить)">
+            <span>${GuiStudio.matIcon(s.material)}</span>
+            ${hasAct ? `<span class="gui-slot-actdot" title="${escapeHtml(s.actionType)}"></span>` : ""}
+            ${Number(s.amount) > 1 ? `<span class="gui-slot-amt">${Number(s.amount)}</span>` : ""}
+            <span class="gui-slot-idx">${i}</span>
+          </button>`;
+      } else {
+        slotsHtml += `
+          <button class="gui-slot-pro ${isSel ? "selected" : ""}" data-gui-slot="${i}" title="Пустой слот #${i}">
+            <span class="gui-slot-idx">${i}</span>
+          </button>`;
+      }
+    }
+
+    const sel = cfg.slots[cfg.selectedSlot];
+    const inspHtml = sel
+      ? `
+        <div class="gui-insp-head">
+          <strong>Слот #${cfg.selectedSlot} • ${escapeHtml(sel.material)}</strong>
+          <button class="gui-tool-btn" id="guiDeleteSlotBtn" style="color:var(--err);">Удалить слот</button>
+        </div>
+
+        <div class="gui-row-2">
+          <div>
+            <label class="field-label">Материал (Bukkit Material)</label>
+            <select class="clean-select" id="guiSlotMat">
+              ${GuiStudio.MATERIALS.map((m) => `<option value="${m.id}" ${sel.material === m.id ? "selected" : ""}>${m.ico} ${m.name} (${m.id})</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Кол-во</label>
+            <input class="clean-input" type="number" min="1" max="64" id="guiSlotAmt" value="${Number(sel.amount) || 1}" />
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label">Название предмета (поддержка &amp; кодов цвета)</label>
+          <input class="clean-input" id="guiSlotName" value="${escapeHtml(sel.name)}" placeholder="&b&lНазвание предмета" />
+        </div>
+
+        <div>
+          <label class="field-label">Описание (Lore — каждая строка с новой линии)</label>
+          <textarea class="gui-lore-area" id="guiSlotLore" placeholder="&7Первая строка&#10;&e▶ Нажмите для действия">${escapeHtml((sel.lore || []).join("\n"))}</textarea>
+        </div>
+
+        <div class="gui-row-eq">
+          <div>
+            <label class="field-label">CustomModelData (0 = выкл)</label>
+            <input class="clean-input" type="number" min="0" id="guiSlotCmd" value="${Number(sel.customModelData) || 0}" />
+          </div>
+          <div>
+            <label class="field-label">SkullOwner (для PLAYER_HEAD)</label>
+            <input class="clean-input" id="guiSlotSkull" value="${escapeHtml(sel.skullOwner || "")}" placeholder="Ник игрока" />
+          </div>
+        </div>
+
+        <div class="gui-row-2">
+          <div>
+            <label class="field-label">Зачарование (Enchantment)</label>
+            <select class="clean-select" id="guiSlotEnch">
+              ${GuiStudio.ENCHANTMENTS.map((e) => `<option value="${e}" ${sel.enchant === e ? "selected" : ""}>${e === "NONE" ? "Нет зачарования" : e}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Уровень</label>
+            <input class="clean-input" type="number" min="1" max="10" id="guiSlotEnchLvl" value="${Number(sel.enchantLevel) || 1}" />
+          </div>
+        </div>
+
+        <div class="gui-checks-inline" style="padding:2px 0;">
+          <label><input type="checkbox" id="guiSlotGlow" ${sel.glow ? "checked" : ""} /> Свечение (Glow)</label>
+          <label><input type="checkbox" id="guiSlotUnbreak" ${sel.unbreakable ? "checked" : ""} /> Неразрушимый (Unbreakable)</label>
+        </div>
+
+        <div>
+          <label class="field-label">Флаги предмета (ItemFlag — все 7 флагов API)</label>
+          <div class="flag-grid">
+            ${GuiStudio.ITEM_FLAGS.map((fl) => `
+              <label class="flag-item">
+                <input type="checkbox" data-gui-flag="${fl.id}" ${(sel.flags || []).includes(fl.id) ? "checked" : ""} />
+                <span>${escapeHtml(fl.id.replace("HIDE_", ""))}</span>
+              </label>
+            `).join("")}
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label">Действие при клике (InventoryClickEvent)</label>
+          <select class="clean-select" id="guiSlotActType">
+            ${GuiStudio.CLICK_ACTIONS.map((a) => `<option value="${a.id}" ${sel.actionType === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`).join("")}
+          </select>
+        </div>
+
+        ${sel.actionType && sel.actionType !== "NONE" && sel.actionType !== "CLOSE_MENU" ? `
+          <div>
+            <label class="field-label">Значение действия (команда / сообщение / звук)</label>
+            <input class="clean-input" id="guiSlotActVal" value="${escapeHtml(sel.actionValue || "")}" placeholder="${sel.actionType === "PLAY_SOUND" ? "UI_BUTTON_CLICK" : sel.actionType === "CONSOLE_COMMAND" ? "give %player% diamond 1" : "&bВыполнено!"}" />
+          </div>
+        ` : ""}
+
+        <div class="gui-row-eq">
+          <div>
+            <label class="field-label">Право клика (Permission)</label>
+            <input class="clean-input" id="guiSlotClickPerm" value="${escapeHtml(sel.clickPermission || "")}" placeholder="aether.menu.vip" />
+          </div>
+          <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;">
+              <input type="checkbox" id="guiSlotCloseClick" ${sel.closeOnClick ? "checked" : ""} /> Закрыть после клика
+            </label>
+          </div>
+        </div>
+      `
+      : `
+        <div class="gui-insp-head">
+          <strong>Слот #${cfg.selectedSlot} • Пустой</strong>
+          <span class="muted-tag">Не занят</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-soft);line-height:1.5;">
+          Выберите готовый пресет ниже, чтобы добавить предмет в слот <strong>#${cfg.selectedSlot}</strong> и настроить его флаги, чары, Lore и действия клика:
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+          <button class="pill-btn" id="guiPresetActionBtn">💎 Кнопка-действие</button>
+          <button class="pill-btn-soft" id="guiPresetGlassBtn">▪ Декор-стекло</button>
+          <button class="pill-btn-soft" id="guiPresetCloseBtn">✖ Кнопка «Закрыть»</button>
+          <button class="pill-btn-soft" id="guiPresetHeadBtn">👤 Голова игрока</button>
+        </div>
+        ${cfg.clipboard ? `<button class="pill-btn-soft" id="guiPresetPasteBtn" style="margin-top:6px;">📋 Вставить скопированный слот (${escapeHtml(cfg.clipboard.material)})</button>` : ""}
+      `;
+
+    root.innerHTML = `
+      <div class="gui-pro-layout">
+        <div>
+          <div class="gui-top-settings">
+            <div>
+              <label class="field-label">Java-класс</label>
+              <input class="clean-input" id="guiClassInp" value="${escapeHtml(cfg.className)}" />
+            </div>
+            <div>
+              <label class="field-label">Заголовок инвентаря (&amp; цвета)</label>
+              <input class="clean-input" id="guiTitleInp" value="${escapeHtml(cfg.title)}" />
+            </div>
+            <div>
+              <label class="field-label">Размер</label>
+              <select class="clean-select" id="guiSizeSel">
+                ${[9, 18, 27, 36, 45, 54].map((sz) => `<option value="${sz}" ${cfg.size === sz ? "selected" : ""}>${sz} (${sz / 9} ряд.)</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="gui-top-settings-2">
+            <div>
+              <label class="field-label">Звук открытия</label>
+              <select class="clean-select" id="guiSoundSel">
+                ${GuiStudio.SOUNDS.map((s) => `<option value="${s}" ${cfg.openSound === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Право открытия (опционально)</label>
+              <input class="clean-input" id="guiPermInp" value="${escapeHtml(cfg.menuPermission || "")}" placeholder="aether.menu.open" />
+            </div>
+            <div class="gui-checks-inline">
+              <label title="Запретить забирать предметы"><input type="checkbox" id="guiCancelClickChk" ${cfg.cancelClick ? "checked" : ""} /> Анти-кража</label>
+              <label title="Запретить перетаскивание"><input type="checkbox" id="guiCancelDragChk" ${cfg.cancelDrag ? "checked" : ""} /> Анти-drag</label>
+            </div>
+          </div>
+
+          <div class="gui-toolbar">
+            <button class="gui-tool-btn" id="guiFillBorderBtn">▣ Залить рамку</button>
+            <button class="gui-tool-btn" id="guiFillEmptyBtn">▫ Заполнить пустые</button>
+            <button class="gui-tool-btn" id="guiCopySlotBtn">Копировать слот</button>
+            <button class="gui-tool-btn" id="guiPasteSlotBtn">Вставить слот</button>
+            <button class="gui-tool-btn" id="guiClearAllSlotsBtn">Очистить всё</button>
+            <button class="gui-tool-btn" id="guiResetTplBtn">↺ Шаблон</button>
+          </div>
+
+          <div class="gui-chest-frame">
+            <div class="gui-chest-titlebar">
+              <span id="guiChestTitlePrev">${renderMcTextHtml(cfg.title)}</span>
+              <span class="muted-tag">${cfg.size} слотов • ПКМ очистить</span>
+            </div>
+            <div class="gui-chest-grid" id="guiChestGrid">${slotsHtml}</div>
+          </div>
+
+          <div class="mc-tooltip-box" id="guiMcTooltip"></div>
+        </div>
+
+        <div class="gui-inspector">${inspHtml}</div>
+      </div>
+    `;
+
+    updateGuiTooltipAndSummary();
+
+    // Wire top settings
+    document.getElementById("guiClassInp").addEventListener("input", (e) => { cfg.className = e.target.value; });
+    document.getElementById("guiTitleInp").addEventListener("input", (e) => { cfg.title = e.target.value; updateGuiTooltipAndSummary(); });
+    document.getElementById("guiSizeSel").addEventListener("change", (e) => { cfg.size = Number(e.target.value) || 27; renderGuiGrid(); });
+    document.getElementById("guiSoundSel").addEventListener("change", (e) => { cfg.openSound = e.target.value; });
+    document.getElementById("guiPermInp").addEventListener("input", (e) => { cfg.menuPermission = e.target.value; });
+    document.getElementById("guiCancelClickChk").addEventListener("change", (e) => { cfg.cancelClick = e.target.checked; });
+    document.getElementById("guiCancelDragChk").addEventListener("change", (e) => { cfg.cancelDrag = e.target.checked; });
+
+    // Wire toolbar
+    document.getElementById("guiFillBorderBtn").addEventListener("click", () => {
+      const rows = cfg.size / 9;
+      for (let i = 0; i < cfg.size; i++) {
+        const r = Math.floor(i / 9);
+        const c = i % 9;
+        if (r === 0 || r === rows - 1 || c === 0 || c === 8) {
+          if (!cfg.slots[i]) {
+            cfg.slots[i] = { ...createBlankSlot("BLACK_STAINED_GLASS_PANE", " ", "NONE"), lore: [] };
+          }
         }
-        return item;
-    }
-
-    @EventHandler
-    public void onMenuClick(InventoryClickEvent event) {
-        if (!event.getView().getTitle().equals(TITLE)) return;
-        event.setCancelled(true);
-        if (event.getCurrentItem() == null) return;
-        if (event.getCurrentItem().getType() == Material.BARRIER) {
-            event.getWhoClicked().closeInventory();
+      }
+      renderGuiGrid();
+    });
+    document.getElementById("guiFillEmptyBtn").addEventListener("click", () => {
+      for (let i = 0; i < cfg.size; i++) {
+        if (!cfg.slots[i]) {
+          cfg.slots[i] = { ...createBlankSlot("GRAY_STAINED_GLASS_PANE", " ", "NONE"), lore: [] };
         }
+      }
+      renderGuiGrid();
+    });
+    document.getElementById("guiCopySlotBtn").addEventListener("click", () => {
+      const cur = cfg.slots[cfg.selectedSlot];
+      if (!cur) return notify("Выбранный слот пуст");
+      cfg.clipboard = JSON.parse(JSON.stringify(cur));
+      notify(`Слот #${cfg.selectedSlot} скопирован`);
+    });
+    document.getElementById("guiPasteSlotBtn").addEventListener("click", () => {
+      if (!cfg.clipboard) return notify("Буфер обмена слота пуст");
+      cfg.slots[cfg.selectedSlot] = JSON.parse(JSON.stringify(cfg.clipboard));
+      renderGuiGrid();
+    });
+    document.getElementById("guiClearAllSlotsBtn").addEventListener("click", () => {
+      cfg.slots = {};
+      renderGuiGrid();
+    });
+    document.getElementById("guiResetTplBtn").addEventListener("click", () => {
+      state.guiPro = GuiStudio.createDefaultState();
+      renderGuiGrid();
+    });
+
+    // Wire slot clicks (left = select, right = clear)
+    root.querySelectorAll("[data-gui-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cfg.selectedSlot = Number(btn.dataset.guiSlot);
+        renderGuiGrid();
+      });
+      btn.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        const idx = Number(btn.dataset.guiSlot);
+        delete cfg.slots[idx];
+        cfg.selectedSlot = idx;
+        renderGuiGrid();
+      });
+    });
+
+    // Wire inspector
+    if (sel) {
+      document.getElementById("guiDeleteSlotBtn").addEventListener("click", () => {
+        delete cfg.slots[cfg.selectedSlot];
+        renderGuiGrid();
+      });
+      document.getElementById("guiSlotMat").addEventListener("change", (e) => { sel.material = e.target.value; renderGuiGrid(); });
+      document.getElementById("guiSlotAmt").addEventListener("input", (e) => { sel.amount = Math.max(1, Math.min(64, Number(e.target.value) || 1)); updateGuiTooltipAndSummary(); });
+      document.getElementById("guiSlotName").addEventListener("input", (e) => { sel.name = e.target.value; updateGuiTooltipAndSummary(); });
+      document.getElementById("guiSlotLore").addEventListener("input", (e) => {
+        const raw = e.target.value;
+        sel.lore = raw.trim() ? raw.split(/\r?\n/) : [];
+        updateGuiTooltipAndSummary();
+      });
+      document.getElementById("guiSlotCmd").addEventListener("input", (e) => { sel.customModelData = Math.max(0, Number(e.target.value) || 0); updateGuiTooltipAndSummary(); });
+      document.getElementById("guiSlotSkull").addEventListener("input", (e) => { sel.skullOwner = e.target.value; });
+      document.getElementById("guiSlotEnch").addEventListener("change", (e) => { sel.enchant = e.target.value; renderGuiGrid(); });
+      document.getElementById("guiSlotEnchLvl").addEventListener("input", (e) => { sel.enchantLevel = Math.max(1, Number(e.target.value) || 1); updateGuiTooltipAndSummary(); });
+      document.getElementById("guiSlotGlow").addEventListener("change", (e) => { sel.glow = e.target.checked; renderGuiGrid(); });
+      document.getElementById("guiSlotUnbreak").addEventListener("change", (e) => { sel.unbreakable = e.target.checked; updateGuiTooltipAndSummary(); });
+      root.querySelectorAll("[data-gui-flag]").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          const fl = chk.dataset.guiFlag;
+          const set = new Set(sel.flags || []);
+          if (chk.checked) set.add(fl); else set.delete(fl);
+          sel.flags = [...set];
+          updateGuiTooltipAndSummary();
+        });
+      });
+      document.getElementById("guiSlotActType").addEventListener("change", (e) => { sel.actionType = e.target.value; renderGuiGrid(); });
+      const actVal = document.getElementById("guiSlotActVal");
+      if (actVal) actVal.addEventListener("input", (e) => { sel.actionValue = e.target.value; });
+      document.getElementById("guiSlotClickPerm").addEventListener("input", (e) => { sel.clickPermission = e.target.value; updateGuiTooltipAndSummary(); });
+      document.getElementById("guiSlotCloseClick").addEventListener("change", (e) => { sel.closeOnClick = e.target.checked; });
+    } else {
+      document.getElementById("guiPresetActionBtn").addEventListener("click", () => {
+        cfg.slots[cfg.selectedSlot] = createBlankSlot("DIAMOND", "&b&lНовая кнопка", "SEND_MESSAGE");
+        cfg.slots[cfg.selectedSlot].actionValue = "&b[Aether] &fВы нажали на кнопку!";
+        renderGuiGrid();
+      });
+      document.getElementById("guiPresetGlassBtn").addEventListener("click", () => {
+        cfg.slots[cfg.selectedSlot] = { ...createBlankSlot("BLACK_STAINED_GLASS_PANE", " ", "NONE"), lore: [] };
+        renderGuiGrid();
+      });
+      document.getElementById("guiPresetCloseBtn").addEventListener("click", () => {
+        cfg.slots[cfg.selectedSlot] = { ...createBlankSlot("BARRIER", "&cЗакрыть меню", "CLOSE_MENU"), lore: ["&7Нажмите, чтобы выйти"], closeOnClick: true };
+        renderGuiGrid();
+      });
+      document.getElementById("guiPresetHeadBtn").addEventListener("click", () => {
+        cfg.slots[cfg.selectedSlot] = { ...createBlankSlot("PLAYER_HEAD", "&e&lПрофиль игрока", "SEND_MESSAGE"), skullOwner: "Notch", actionValue: "&eПрофиль открыт!" };
+        renderGuiGrid();
+      });
+      const pBtn = document.getElementById("guiPresetPasteBtn");
+      if (pBtn) pBtn.addEventListener("click", () => { cfg.slots[cfg.selectedSlot] = JSON.parse(JSON.stringify(cfg.clipboard)); renderGuiGrid(); });
     }
-}
-`;
-    const fileId = "AetherMenuGUI.java";
-    const meta = fileIconMeta(fileId);
-    state.files[fileId] = { id: fileId, name: fileId, content: code, dirty: true, ...meta };
+  }
+
+  async function generateGuiJavaCode() {
+    if (!GuiStudio || !state.guiPro) return;
+    const pkg = `${state.projectConfig.groupId || "pro.aetherdev"}.gui`;
+    const cls = (state.guiPro.className || "AetherMenuGUI").replace(/[^A-Za-z0-9_]/g, "") || "AetherMenuGUI";
+    const code = GuiStudio.generateJavaClass(state.guiPro, pkg);
+    const pkgPath = pkg.replace(/\./g, "/");
+    const fileId = `src/main/java/${pkgPath}/${cls}.java`;
+    const meta = fileIconMeta(`${cls}.java`);
+    state.files[fileId] = { id: fileId, name: `${cls}.java`, content: code, dirty: true, ...meta };
+    if (api && api.fs && state.rootDir) {
+      try {
+        await api.fs.saveFile({ rootDir: state.rootDir, relPath: fileId, content: code });
+        state.files[fileId].dirty = false;
+      } catch {}
+    }
     toggleModal("guiDesignerModal", false);
     closeWikiReader();
+    closeWelcomeScreen(false);
     openFile(fileId);
     analyzeAllFiles();
-    notify("Сгенерирован готовый класс AetherMenuGUI.java!");
+    notify(`⚡ Сгенерирован готовый класс ${cls}.java (InventoryHolder + Listener)!`);
+  }
+
+  async function exportGuiYamlFile() {
+    if (!GuiStudio || !state.guiPro) return;
+    const cls = (state.guiPro.className || "aether_menu").replace(/[^A-Za-z0-9_]/g, "").toLowerCase() || "aether_menu";
+    const yaml = GuiStudio.generateMenuYaml(state.guiPro);
+    const fileId = `src/main/resources/menus/${cls}.yml`;
+    const meta = fileIconMeta(`${cls}.yml`);
+    state.files[fileId] = { id: fileId, name: `${cls}.yml`, content: yaml, dirty: true, ...meta };
+    if (api && api.fs && state.rootDir) {
+      try {
+        await api.fs.saveFile({ rootDir: state.rootDir, relPath: fileId, content: yaml });
+        state.files[fileId].dirty = false;
+      } catch {}
+    }
+    toggleModal("guiDesignerModal", false);
+    closeWikiReader();
+    closeWelcomeScreen(false);
+    openFile(fileId);
+    analyzeAllFiles();
+    notify(`Экспортирован конфиг меню ${cls}.yml!`);
   }
 
   // -------------------- GITHUB INTEGRATION --------------------
@@ -2054,9 +2527,9 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
         sidebarBody.innerHTML = `
           ${seg}
           <div class="clean-card">
-            <h4>Дизайнер GUI-меню Minecraft</h4>
-            <p>Сетка сундука 27 / 54 слота с генерацией Java-кода.</p>
-            <button class="pill-btn" id="openGuiDesignerSideBtn">Открыть дизайнер GUI</button>
+            <h4>Pro Minecraft GUI Studio</h4>
+            <p>46 предметов, 7 флагов ItemFlag, чары, Lore, CustomModelData, действия клика → Java + YAML.</p>
+            <button class="pill-btn" id="openGuiDesignerSideBtn">Открыть Pro GUI Studio</button>
           </div>
 
           <div class="clean-card">
@@ -2208,7 +2681,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
       .map((id) => {
         const f = state.files[id];
         if (!f) return "";
-        return `<div class="tab-item ${id === state.activeTab && !state.activeWikiArticle ? "active" : ""}" data-tab="${escapeHtml(id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span>${f.dirty ? `<span class="tab-dirty"></span>` : ""}<button class="tab-close" data-close="${escapeHtml(id)}">×</button></div>`;
+        return `<div class="tab-item ${id === state.activeTab && !state.activeWikiArticle && !state.showWelcome ? "active" : ""}" data-tab="${escapeHtml(id)}"><span class="tree-icon ${f.iconClass}">${f.icon}</span><span>${escapeHtml(f.name)}</span>${f.dirty ? `<span class="tab-dirty"></span>` : ""}<button class="tab-close" data-close="${escapeHtml(id)}">×</button></div>`;
       })
       .join("");
   }
@@ -2444,6 +2917,7 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   function openFile(id) {
     if (!state.files[id]) return;
     closeWikiReader();
+    closeWelcomeScreen(false);
     if (!state.openTabs.includes(id)) state.openTabs.push(id);
     state.activeTab = id;
     state.activeLine = 1;
@@ -2690,30 +3164,26 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
     }
   });
 
-  // GUI Designer Events
+  // Pro GUI Studio & Brand Home Events
   document.getElementById("closeGuiDesignerBtn").addEventListener("click", () => toggleModal("guiDesignerModal", false));
-  document.getElementById("guiSizeSelect").addEventListener("change", (e) => {
-    state.guiDesigner.size = Number(e.target.value) || 27;
-    renderGuiGrid();
-  });
-  document.getElementById("guiClearAllBtn").addEventListener("click", () => {
-    state.guiDesigner.slots = {};
-    renderGuiGrid();
-  });
   document.getElementById("guiGenerateCodeBtn").addEventListener("click", generateGuiJavaCode);
+  const guiExportYamlBtn = document.getElementById("guiExportYamlBtn");
+  if (guiExportYamlBtn) guiExportYamlBtn.addEventListener("click", exportGuiYamlFile);
+  const brandHomeBtn = document.getElementById("brandHomeBtn");
+  if (brandHomeBtn) {
+    brandHomeBtn.addEventListener("click", () => {
+      if (state.showWelcome) closeWelcomeScreen(false);
+      else openWelcomeScreen();
+    });
+  }
+  const engineVerPill = document.getElementById("engineVerPill");
+  if (engineVerPill && api && api.isRustNative) {
+    engineVerPill.textContent = "1.5 ⚡ Rust";
+    engineVerPill.classList.add("rust-pill");
+  }
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".project-dropdown-wrap")) projectMenu.classList.add("hidden");
-
-    const mcSlot = e.target.closest("[data-mc-slot]");
-    if (mcSlot) {
-      const idx = Number(mcSlot.dataset.mcSlot);
-      const mat = document.getElementById("guiMatSelect").value;
-      if (mat === "CLEAR") delete state.guiDesigner.slots[idx];
-      else state.guiDesigner.slots[idx] = { mat, name: document.getElementById("guiItemNameInput").value.trim() || mat };
-      renderGuiGrid();
-      return;
-    }
 
     const openUrl = e.target.closest("[data-open-url]");
     if (openUrl && api) { api.openExternal(openUrl.dataset.openUrl); return; }
@@ -3421,8 +3891,8 @@ ${itemsCode || "        // Добавьте предметы в слоты"}
   analyzeAllFiles();
   renderSidebar();
   renderDock();
-  loadSystemJdks();
-  refreshGitHubStatus();
+    loadSystemJdks().then(() => { if (state.showWelcome) renderWelcomeScreen(); });
+    refreshGitHubStatus().then(() => { if (state.showWelcome) renderWelcomeScreen(); });
   updateLineMentor();
 
   // Show first-launch mini onboarding quiz if not completed yet

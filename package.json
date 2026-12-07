@@ -1,11 +1,13 @@
 {
   "name": "aetheride",
-  "version": "1.4.0",
-  "description": "AetherIDE v1.4.0 — Official Minecraft & Java Plugin IDE (Windows, Linux, macOS, Android) by Aetherdev.pro",
+  "version": "1.5.0",
+  "description": "AetherIDE v1.5.0 — Native Rust Minecraft & Java Plugin IDE (Windows, Linux, macOS, Android) by Aetherdev.pro",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
+    "prepare:web": "node scripts/prepare-web-dist.js",
+    "tauri:build": "node scripts/prepare-web-dist.js && npx @tauri-apps/cli@2 build",
     "build:win": "electron-builder --win",
     "build:installer": "electron-builder --win --config installer/package.json --projectDir installer",
     "build:linux": "electron-builder --linux",

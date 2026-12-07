@@ -1,6 +1,8 @@
 node_modules/
 dist/
 build/
+web-dist/
+src-tauri/target/
 .aether-temp/
 *.log
 .DS_Store

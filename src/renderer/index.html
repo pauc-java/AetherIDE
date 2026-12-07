@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>AetherIDE v1.4.0 — Aetherdev Studio</title>
+  <title>AetherIDE v1.5.0 — Native Rust Studio | Aetherdev.pro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -17,13 +17,13 @@
     <!-- ==================== CLEAN OFFICIAL TOP BAR ==================== -->
     <header class="topbar">
       <div class="topbar-left no-drag">
-        <div class="brand" title="AetherIDE v1.4.0 • Aetherdev.pro">
+        <button class="brand" id="brandHomeBtn" title="AetherIDE v1.5.0 — Нажмите для главного экрана">
           <div class="brand-logo-wrap">
             <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="brand-logo-img" />
           </div>
           <span class="brand-title">Aether<span class="brand-dev">IDE</span></span>
-          <span class="ver-pill">1.4</span>
-        </div>
+          <span class="ver-pill" id="engineVerPill">1.5</span>
+        </button>
 
         <span class="topbar-divider"></span>
 
@@ -222,6 +222,7 @@
           <div class="quickfix-bar hidden" id="quickfixBar"></div>
           <div class="editor-subbar hidden" id="editorSubbar"></div>
           <div class="wiki-reader hidden" id="wikiReader"></div>
+          <div class="welcome-screen hidden" id="welcomeScreen"></div>
 
           <div class="editor-body" id="editorBody">
             <div class="gutter" id="editorGutter" aria-hidden="true"></div>
@@ -359,7 +360,7 @@
         <span class="status-meta" id="statusPos">Стр 1, Кол 1</span>
         <span class="status-sep">|</span>
         <button class="status-chip" id="statusVersionBtn" title="Проверить обновления AetherIDE">
-          <span id="statusVersionText">v1.4.0</span>
+          <span id="statusVersionText">v1.5.0</span>
         </button>
       </div>
     </footer>
@@ -373,7 +374,7 @@
       <div class="quiz-head">
         <img src="../../assets/aetherdev-logo.jpg" alt="Aetherdev" class="quiz-logo" />
         <div>
-          <span class="winter-badge">AetherIDE v1.4 • Настройка среды</span>
+          <span class="winter-badge">AetherIDE v1.5 • Настройка среды</span>
           <h3>Настройте уровень подсказок и стиль</h3>
           <p class="setting-sub">В любой момент можно изменить в Настройках</p>
         </div>
@@ -480,49 +481,22 @@
     </div>
   </div>
 
-  <!-- ==================== GUI DESIGNER MODAL ==================== -->
+  <!-- ==================== PRO MINECRAFT GUI STUDIO MODAL ==================== -->
   <div class="modal-overlay hidden" id="guiDesignerModal">
-    <div class="wizard-box gui-modal-box">
+    <div class="wizard-box gui-pro-box">
       <div class="settings-head">
         <div>
-          <h3>Дизайнер GUI-меню Minecraft</h3>
-          <p>Кликните по слотам и сгенерируйте Java-код меню</p>
+          <h3>Pro Minecraft GUI Studio — Конструктор меню</h3>
+          <p>Предметы, 7 флагов ItemFlag, чары, CustomModelData, Lore, права, действия клика и экспорт Java + YAML</p>
         </div>
         <button class="subtle-icon-btn" id="closeGuiDesignerBtn">✕</button>
       </div>
-      <div class="wizard-body">
-        <div class="wiz-grid">
-          <div><label class="field-label">Заголовок меню</label><input class="clean-input" id="guiTitleInput" value="Меню Aetherdev" /></div>
-          <div>
-            <label class="field-label">Размер</label>
-            <select class="clean-select" id="guiSizeSelect">
-              <option value="27">27 слотов (3 ряда)</option>
-              <option value="54">54 слота (6 рядов)</option>
-            </select>
-          </div>
-        </div>
-        <div class="gui-palette-row">
-          <div style="flex:1;">
-            <label class="field-label">Предмет</label>
-            <select class="clean-select" id="guiMatSelect">
-              <option value="DIAMOND">DIAMOND</option>
-              <option value="NETHER_STAR">NETHER_STAR</option>
-              <option value="DIAMOND_SWORD">DIAMOND_SWORD</option>
-              <option value="EMERALD">EMERALD</option>
-              <option value="GOLD_INGOT">GOLD_INGOT</option>
-              <option value="CHEST">CHEST</option>
-              <option value="BOOK">BOOK</option>
-              <option value="GRAY_STAINED_GLASS_PANE">GLASS_PANE</option>
-              <option value="BARRIER">BARRIER</option>
-              <option value="CLEAR">Очистить слот</option>
-            </select>
-          </div>
-          <div style="flex:1;"><label class="field-label">Название предмета</label><input class="clean-input" id="guiItemNameInput" value="Награда Aether" /></div>
-        </div>
-        <div class="mc-chest-grid" id="mcChestGrid"></div>
-        <div class="update-actions">
-          <button class="action-pill" id="guiClearAllBtn">Очистить</button>
-          <button class="action-pill action-pill-primary" id="guiGenerateCodeBtn">Сгенерировать Java</button>
+      <div class="gui-pro-body" id="guiProRoot"></div>
+      <div class="gui-pro-foot">
+        <span class="setting-sub" id="guiProSummary">Слотов настроено: 0</span>
+        <div style="display:flex;gap:8px;">
+          <button class="action-pill" id="guiExportYamlBtn">Экспорт menu.yml</button>
+          <button class="action-pill action-pill-primary" id="guiGenerateCodeBtn">⚡ Сгенерировать Java-класс</button>
         </div>
       </div>
     </div>
@@ -551,7 +525,7 @@
           <span class="winter-badge">AetherIDE Auto-Update</span>
           <h3>Доступна новая версия</h3>
           <p class="update-versions">
-            Текущая: <strong id="updCurrentVer">v1.4.0</strong> → Новая: <strong class="ver-new" id="updLatestVer">v1.4.0</strong>
+            Текущая: <strong id="updCurrentVer">v1.5.0</strong> → Новая: <strong class="ver-new" id="updLatestVer">v1.5.0</strong>
           </p>
         </div>
       </div>
@@ -575,7 +549,7 @@
     <div class="settings-box">
       <div class="settings-head">
         <div>
-          <h3>Настройки AetherIDE v1.4.0</h3>
+          <h3>Настройки AetherIDE v1.5.0</h3>
           <p>Оформление, помощь по Java, клавиатура и автообновление</p>
         </div>
         <button class="subtle-icon-btn" id="closeSettingsBtn">✕</button>
@@ -647,10 +621,12 @@
 
   <div class="toast-area" id="toastArea"></div>
 
+  <script src="tauriBridge.js"></script>
   <script src="wikiData.js" defer></script>
   <script src="analyzer.js" defer></script>
   <script src="assist.js" defer></script>
   <script src="musicPlayer.js" defer></script>
+  <script src="guiStudio.js" defer></script>
   <script src="extras.js" defer></script>
   <script src="app.js" defer></script>
 </body>

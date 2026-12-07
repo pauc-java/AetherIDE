@@ -1,4 +1,4 @@
-name: Release AetherIDE (Windows, Linux, macOS, Android)
+name: Release AetherIDE v1.5 (Native Rust Desktop + Android)
 
 on:
   push:
@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  build-desktop:
-    name: Build ${{ matrix.os }}
+  build-desktop-rust:
+    name: Build Native Rust (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -27,24 +27,50 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
-        run: npm install
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Build Windows Portable & Custom Winter Installer
-        if: matrix.os == 'windows-latest'
-        run: |
-          npx electron-builder --win --publish never
-          npx electron-builder --win --projectDir installer --publish never
-
-      - name: Build Linux (AppImage & .deb)
+      - name: Install Linux Tauri v2 dependencies
         if: matrix.os == 'ubuntu-latest'
-        run: npx electron-builder --linux --publish never
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
-      - name: Build macOS (.dmg & .zip)
+      - name: Prepare web-dist for Rust/Tauri bundle
+        run: node scripts/prepare-web-dist.js
+
+      - name: Build Windows Native Rust Portable & Custom Studio Installer
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          npx --yes @tauri-apps/cli@2 build --no-bundle
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "src-tauri/target/release/aetheride.exe" "dist/AetherIDE-1.5.0-Portable.exe" -Force
+          npm install
+          npx electron-builder --win --projectDir installer --publish never
+          Get-ChildItem dist
+
+      - name: Build Linux Native Rust (AppImage & .deb)
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          NO_STRIP: true
+        run: |
+          npx --yes @tauri-apps/cli@2 build --bundles deb,appimage
+          mkdir -p dist
+          cp src-tauri/target/release/bundle/deb/*.deb dist/AetherIDE-1.5.0-Linux.deb
+          cp src-tauri/target/release/bundle/appimage/*.AppImage dist/AetherIDE-1.5.0-Linux.AppImage
+          ls -lh dist
+
+      - name: Build macOS Native Rust (.dmg & .zip)
         if: matrix.os == 'macos-latest'
-        run: npx electron-builder --mac --publish never
+        run: |
+          npx --yes @tauri-apps/cli@2 build --bundles dmg
+          mkdir -p dist
+          cp src-tauri/target/release/bundle/dmg/*.dmg dist/AetherIDE-1.5.0-macOS.dmg
+          ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/AetherIDE.app dist/AetherIDE-1.5.0-macOS.zip
+          ls -lh dist
 
-      - name: Upload Desktop Release Assets
+      - name: Upload Native Desktop Release Assets
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
@@ -87,7 +113,7 @@ jobs:
         run: |
           gradle assembleRelease --no-daemon
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk ../dist/AetherIDE-1.4.0-Android.apk
+          cp app/build/outputs/apk/release/app-release.apk ../dist/AetherIDE-1.5.0-Android.apk
 
       - name: Upload Android APK to Release
         if: startsWith(github.ref, 'refs/tags/v')

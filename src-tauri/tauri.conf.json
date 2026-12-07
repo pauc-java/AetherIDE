@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AetherIDE",
+  "version": "1.5.0",
+  "identifier": "pro.aetherdev.aetheride",
+  "build": {
+    "frontendDist": "../web-dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "AetherIDE v1.5.0 — Aetherdev Studio",
+        "url": "src/renderer/index.html",
+        "width": 1380,
+        "height": 860,
+        "minWidth": 920,
+        "minHeight": 600,
+        "decorations": false,
+        "transparent": false,
+        "backgroundColor": "#090c12",
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["**"]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "../assets/icon.ico",
+      "../assets/icon.png"
+    ],
+    "publisher": "Aetherdev.pro",
+    "copyright": "Copyright © 2026 Aetherdev.pro",
+    "category": "DeveloperTool",
+    "shortDescription": "Native Rust IDE for Minecraft & Java Plugins",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Russian", "English"]
+      }
+    }
+  }
+}

@@ -282,7 +282,7 @@ async function runRealPluginBuild({
     };
   }
 
-  emit(`> AetherBuild v1.4 • JDK: ${chosen.label}`);
+  emit(`> AetherBuild v1.5 • JDK: ${chosen.label}`);
   emit(`> JAVA_HOME: ${chosen.home}`);
 
   // 1. Optional External Gradle / Maven real build if explicitly requested or wrapper exists
