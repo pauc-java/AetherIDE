@@ -64,7 +64,7 @@ jobs:
       - name: Build macOS Native Rust (.dmg & .zip)
         if: matrix.os == 'macos-latest'
         run: |
-          npx --yes @tauri-apps/cli@2 build --bundles dmg
+          npx --yes @tauri-apps/cli@2 build --bundles app,dmg
           mkdir -p dist
           cp src-tauri/target/release/bundle/dmg/*.dmg dist/AetherIDE-1.5.0-macOS.dmg
           ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/AetherIDE.app dist/AetherIDE-1.5.0-macOS.zip

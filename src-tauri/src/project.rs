@@ -164,6 +164,7 @@ pub struct PluginModules {
     pub command: bool,
     #[serde(default)]
     pub listener: bool,
+    #[allow(dead_code)]
     #[serde(default)]
     pub config: bool,
     #[serde(default)]
